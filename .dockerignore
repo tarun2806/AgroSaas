@@ -1,0 +1,59 @@
+# ---- VCS / IDE ----
+.git
+.gitignore
+.github
+.idea
+.vscode
+.DS_Store
+
+# ---- Python environments & caches ----
+venv*/
+.venv/
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ---- Local secrets & env ----
+.env
+.env.*
+!.env.example
+
+# ---- Datasets (multi-GB, never needed at runtime) ----
+dataset/
+datasets/raw/
+datasets/extracted/
+*.zip
+
+# ---- Runtime/local data ----
+backend/logs/
+backend/uploads/
+logs/
+uploads/
+instance/
+*.sqlite
+*.sqlite3
+
+# ---- Node / frontend tooling ----
+node_modules/
+dist/
+build/
+
+# ---- Monitoring data volumes ----
+prometheus_data/
+grafana_data/
+
+# ---- Regenerable ML caches (rebuild via ml/ feature extraction) ----
+# NOTE: ml/artifacts/** model files (joblib, json, h5 backbone) are REQUIRED
+# and intentionally NOT excluded.
+ml/artifacts/**/*.npy
+*.log
+
+# ---- Legacy local-only models (gitignored; inference uses ml/artifacts) ----
+# NOTE: do NOT use a blanket **/*.h5 — the MobileNet backbone under
+# ml/artifacts/plant_disease/backbone/ is required at runtime.
+backend/app/ai/*.h5
+backend/app/ai/*.pkl
