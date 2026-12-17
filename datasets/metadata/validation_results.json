@@ -1,0 +1,134 @@
+{
+  "results": [
+    {
+      "check": "expected columns present",
+      "passed": true,
+      "detail": "got ['Crop', 'Crop_Year', 'Season', 'State', 'Area', 'Production', 'Annual_Rainfall', 'Fertilizer', 'Pesticide', 'Yield', 'is_zero_yield', 'is_yield_outlier', 'yield_calc', 'yield_rel_diff']"
+    },
+    {
+      "check": "no missing values in core columns",
+      "passed": true,
+      "detail": "{'Crop': 0, 'Crop_Year': 0, 'Season': 0, 'State': 0, 'Area': 0, 'Production': 0, 'Annual_Rainfall': 0, 'Fertilizer': 0, 'Pesticide': 0, 'Yield': 0, 'is_zero_yield': 0, 'is_yield_outlier': 0, 'yield_calc': 0, 'yield_rel_diff': 112}"
+    },
+    {
+      "check": "Crop_Year int in sane range",
+      "passed": true,
+      "detail": "range 1997-2020"
+    },
+    {
+      "check": "non-negative quantities",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Area > 0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Yield >= 0 and finite",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "categories stripped (no leading/trailing ws)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "flag columns are binary",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "no leakage columns in candidate features",
+      "passed": true,
+      "detail": "features=['Crop', 'Season', 'State', 'Crop_Year', 'Annual_Rainfall', 'Fertilizer', 'Pesticide']"
+    },
+    {
+      "check": "yield_calc consistent with Production/Area",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "image_inventory.csv exists",
+      "passed": true,
+      "detail": "/Users/pc/Documents/My Projects/AgroSaas/datasets/processed/plant_disease/image_inventory.csv"
+    },
+    {
+      "check": "class_distribution.csv exists",
+      "passed": true,
+      "detail": "/Users/pc/Documents/My Projects/AgroSaas/datasets/processed/plant_disease/class_distribution.csv"
+    },
+    {
+      "check": "processing_metadata.json exists",
+      "passed": true,
+      "detail": "/Users/pc/Documents/My Projects/AgroSaas/datasets/processed/plant_disease/processing_metadata.json"
+    },
+    {
+      "check": "corrupt_images.csv exists",
+      "passed": true,
+      "detail": "/Users/pc/Documents/My Projects/AgroSaas/datasets/processed/plant_disease/corrupt_images.csv"
+    },
+    {
+      "check": "inventory has required columns",
+      "passed": true,
+      "detail": "['path', 'class', 'size_bytes', 'extension', 'width', 'height', 'mode', 'format', 'is_valid', 'flag_tiny', 'flag_grayscale_mode', 'flag_unusual_ext', 'aspect', 'flag_extreme_aspect']"
+    },
+    {
+      "check": "class count == 38",
+      "passed": true,
+      "detail": "got 38"
+    },
+    {
+      "check": "valid images > 50k",
+      "passed": true,
+      "detail": "54305"
+    },
+    {
+      "check": "no zero/negative dimensions among valid",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "all valid images have mode+format",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "class_distribution percentages sum ~100",
+      "passed": true,
+      "detail": "sum=100.00"
+    },
+    {
+      "check": "every class has >= 100 images",
+      "passed": true,
+      "detail": "min=152"
+    },
+    {
+      "check": "metadata n_valid matches inventory",
+      "passed": true,
+      "detail": "meta=54305 inv=54305"
+    },
+    {
+      "check": "corrupt_images.csv empty (0 corrupt images)",
+      "passed": true,
+      "detail": "file contains no records"
+    }
+  ],
+  "crop_yield": {
+    "rows": 19689,
+    "n_crops": 55,
+    "n_states": 30,
+    "n_years": 24,
+    "n_seasons": 6,
+    "zero_yield_rows": 116,
+    "outlier_rows": 241
+  },
+  "plant_disease": {
+    "inventory_rows": 54305,
+    "classes": 38,
+    "meta_valid": 54305,
+    "corrupt_count": 0
+  }
+}

@@ -22,3 +22,17 @@ grafana_data/
 node_modules/
 dist/
 build/
+
+# Datasets (large binaries — never commit raw data or images)
+dataset/
+datasets/raw/
+datasets/extracted/
+*.zip
+
+# Regenerable ML feature caches (rebuild via ml/plant_disease feature extraction)
+ml/artifacts/plant_disease/features/*.npy
+
+# Test caches
+.pytest_cache/
+backend/.pytest_cache/
+ml/.pytest_cache/

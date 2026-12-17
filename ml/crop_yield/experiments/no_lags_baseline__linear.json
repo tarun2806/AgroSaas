@@ -1,0 +1,14 @@
+{
+  "experiment": "no_lags_baseline__linear",
+  "strategy": "no_lags_baseline",
+  "model": "linear",
+  "with_lags": false,
+  "duration_s": 0.1,
+  "n_features": 4,
+  "val_mae": 68.61100217384626,
+  "val_rmse": 440.1715835776949,
+  "val_r2": 0.8088747889575554,
+  "val_median_ae": 21.04923474228603,
+  "val_mean_error": 4.582678971673195,
+  "val_n": 3776
+}

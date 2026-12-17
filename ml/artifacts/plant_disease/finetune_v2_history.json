@@ -1,0 +1,8 @@
+{
+  "head_best_val_acc": 0.3187907040119171,
+  "finetune_best_val_acc": 0.3139977753162384,
+  "chosen": "head_only",
+  "n_unfrozen": 15,
+  "lr": 1e-05,
+  "epochs": 4
+}

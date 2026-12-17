@@ -8,6 +8,7 @@ class UserSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = User
         load_instance = True
+        exclude = ("id", "password_hash", "created_at", "farms")
     email = fields.Email(required=True)
     password = fields.String(required=True, load_only=True, validate=validate.Length(min=6))
 
@@ -16,17 +17,9 @@ class FarmSchema(ma.SQLAlchemyAutoSchema):
         model = Farm
         load_instance = True
 
-class YieldPredictionSchema(ma.Schema):
-    district = fields.String(required=True)
-    area = fields.Float(required=True)
-    crop = fields.String(required=True)
-    soil_type = fields.String(required=True)
-    temperature = fields.Float()
-    humidity = fields.Float()
-    soil_moisture = fields.Float()
-
 class SensorDataSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = SensorData
         load_instance = True
     farm_id = fields.UUID(required=True)
+    sensor_id = fields.UUID()

@@ -1,0 +1,610 @@
+{
+  "root": "/Users/pc/Documents/My Projects/AgroSaas/datasets/raw/plant_disease/plantvillage",
+  "variants": {
+    "color": {
+      "classes": {
+        "Apple___Apple_scab": {
+          "n_files": 630,
+          "n_images": 630,
+          "non_image": []
+        },
+        "Apple___Black_rot": {
+          "n_files": 621,
+          "n_images": 621,
+          "non_image": []
+        },
+        "Apple___Cedar_apple_rust": {
+          "n_files": 275,
+          "n_images": 275,
+          "non_image": []
+        },
+        "Apple___healthy": {
+          "n_files": 1645,
+          "n_images": 1645,
+          "non_image": []
+        },
+        "Blueberry___healthy": {
+          "n_files": 1502,
+          "n_images": 1502,
+          "non_image": []
+        },
+        "Cherry_(including_sour)___Powdery_mildew": {
+          "n_files": 1052,
+          "n_images": 1052,
+          "non_image": []
+        },
+        "Cherry_(including_sour)___healthy": {
+          "n_files": 854,
+          "n_images": 854,
+          "non_image": []
+        },
+        "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+          "n_files": 513,
+          "n_images": 513,
+          "non_image": []
+        },
+        "Corn_(maize)___Common_rust_": {
+          "n_files": 1192,
+          "n_images": 1192,
+          "non_image": []
+        },
+        "Corn_(maize)___Northern_Leaf_Blight": {
+          "n_files": 985,
+          "n_images": 985,
+          "non_image": []
+        },
+        "Corn_(maize)___healthy": {
+          "n_files": 1162,
+          "n_images": 1162,
+          "non_image": []
+        },
+        "Grape___Black_rot": {
+          "n_files": 1180,
+          "n_images": 1180,
+          "non_image": []
+        },
+        "Grape___Esca_(Black_Measles)": {
+          "n_files": 1383,
+          "n_images": 1383,
+          "non_image": []
+        },
+        "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+          "n_files": 1076,
+          "n_images": 1076,
+          "non_image": []
+        },
+        "Grape___healthy": {
+          "n_files": 423,
+          "n_images": 423,
+          "non_image": []
+        },
+        "Orange___Haunglongbing_(Citrus_greening)": {
+          "n_files": 5507,
+          "n_images": 5507,
+          "non_image": []
+        },
+        "Peach___Bacterial_spot": {
+          "n_files": 2297,
+          "n_images": 2297,
+          "non_image": []
+        },
+        "Peach___healthy": {
+          "n_files": 360,
+          "n_images": 360,
+          "non_image": []
+        },
+        "Pepper,_bell___Bacterial_spot": {
+          "n_files": 997,
+          "n_images": 997,
+          "non_image": []
+        },
+        "Pepper,_bell___healthy": {
+          "n_files": 1478,
+          "n_images": 1478,
+          "non_image": []
+        },
+        "Potato___Early_blight": {
+          "n_files": 1000,
+          "n_images": 1000,
+          "non_image": []
+        },
+        "Potato___Late_blight": {
+          "n_files": 1000,
+          "n_images": 1000,
+          "non_image": []
+        },
+        "Potato___healthy": {
+          "n_files": 152,
+          "n_images": 152,
+          "non_image": []
+        },
+        "Raspberry___healthy": {
+          "n_files": 371,
+          "n_images": 371,
+          "non_image": []
+        },
+        "Soybean___healthy": {
+          "n_files": 5090,
+          "n_images": 5090,
+          "non_image": []
+        },
+        "Squash___Powdery_mildew": {
+          "n_files": 1835,
+          "n_images": 1835,
+          "non_image": []
+        },
+        "Strawberry___Leaf_scorch": {
+          "n_files": 1109,
+          "n_images": 1109,
+          "non_image": []
+        },
+        "Strawberry___healthy": {
+          "n_files": 456,
+          "n_images": 456,
+          "non_image": []
+        },
+        "Tomato___Bacterial_spot": {
+          "n_files": 2127,
+          "n_images": 2127,
+          "non_image": []
+        },
+        "Tomato___Early_blight": {
+          "n_files": 1000,
+          "n_images": 1000,
+          "non_image": []
+        },
+        "Tomato___Late_blight": {
+          "n_files": 1909,
+          "n_images": 1909,
+          "non_image": []
+        },
+        "Tomato___Leaf_Mold": {
+          "n_files": 952,
+          "n_images": 952,
+          "non_image": []
+        },
+        "Tomato___Septoria_leaf_spot": {
+          "n_files": 1771,
+          "n_images": 1771,
+          "non_image": []
+        },
+        "Tomato___Spider_mites Two-spotted_spider_mite": {
+          "n_files": 1676,
+          "n_images": 1676,
+          "non_image": []
+        },
+        "Tomato___Target_Spot": {
+          "n_files": 1404,
+          "n_images": 1404,
+          "non_image": []
+        },
+        "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+          "n_files": 5357,
+          "n_images": 5357,
+          "non_image": []
+        },
+        "Tomato___Tomato_mosaic_virus": {
+          "n_files": 373,
+          "n_images": 373,
+          "non_image": []
+        },
+        "Tomato___healthy": {
+          "n_files": 1591,
+          "n_images": 1591,
+          "non_image": []
+        }
+      },
+      "n_classes": 38,
+      "n_images": 54305,
+      "extensions": {
+        ".jpg": 54303,
+        ".png": 1,
+        ".jpeg": 1
+      }
+    },
+    "grayscale": {
+      "classes": {
+        "Apple___Apple_scab": {
+          "n_files": 630,
+          "n_images": 630,
+          "non_image": []
+        },
+        "Apple___Black_rot": {
+          "n_files": 621,
+          "n_images": 621,
+          "non_image": []
+        },
+        "Apple___Cedar_apple_rust": {
+          "n_files": 275,
+          "n_images": 275,
+          "non_image": []
+        },
+        "Apple___healthy": {
+          "n_files": 1645,
+          "n_images": 1645,
+          "non_image": []
+        },
+        "Blueberry___healthy": {
+          "n_files": 1502,
+          "n_images": 1502,
+          "non_image": []
+        },
+        "Cherry_(including_sour)___Powdery_mildew": {
+          "n_files": 1052,
+          "n_images": 1052,
+          "non_image": []
+        },
+        "Cherry_(including_sour)___healthy": {
+          "n_files": 854,
+          "n_images": 854,
+          "non_image": []
+        },
+        "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+          "n_files": 513,
+          "n_images": 513,
+          "non_image": []
+        },
+        "Corn_(maize)___Common_rust_": {
+          "n_files": 1192,
+          "n_images": 1192,
+          "non_image": []
+        },
+        "Corn_(maize)___Northern_Leaf_Blight": {
+          "n_files": 985,
+          "n_images": 985,
+          "non_image": []
+        },
+        "Corn_(maize)___healthy": {
+          "n_files": 1162,
+          "n_images": 1162,
+          "non_image": []
+        },
+        "Grape___Black_rot": {
+          "n_files": 1180,
+          "n_images": 1180,
+          "non_image": []
+        },
+        "Grape___Esca_(Black_Measles)": {
+          "n_files": 1383,
+          "n_images": 1383,
+          "non_image": []
+        },
+        "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+          "n_files": 1076,
+          "n_images": 1076,
+          "non_image": []
+        },
+        "Grape___healthy": {
+          "n_files": 423,
+          "n_images": 423,
+          "non_image": []
+        },
+        "Orange___Haunglongbing_(Citrus_greening)": {
+          "n_files": 5507,
+          "n_images": 5507,
+          "non_image": []
+        },
+        "Peach___Bacterial_spot": {
+          "n_files": 2297,
+          "n_images": 2297,
+          "non_image": []
+        },
+        "Peach___healthy": {
+          "n_files": 360,
+          "n_images": 360,
+          "non_image": []
+        },
+        "Pepper,_bell___Bacterial_spot": {
+          "n_files": 997,
+          "n_images": 997,
+          "non_image": []
+        },
+        "Pepper,_bell___healthy": {
+          "n_files": 1478,
+          "n_images": 1478,
+          "non_image": []
+        },
+        "Potato___Early_blight": {
+          "n_files": 1000,
+          "n_images": 1000,
+          "non_image": []
+        },
+        "Potato___Late_blight": {
+          "n_files": 1000,
+          "n_images": 1000,
+          "non_image": []
+        },
+        "Potato___healthy": {
+          "n_files": 152,
+          "n_images": 152,
+          "non_image": []
+        },
+        "Raspberry___healthy": {
+          "n_files": 371,
+          "n_images": 371,
+          "non_image": []
+        },
+        "Soybean___healthy": {
+          "n_files": 5090,
+          "n_images": 5090,
+          "non_image": []
+        },
+        "Squash___Powdery_mildew": {
+          "n_files": 1835,
+          "n_images": 1835,
+          "non_image": []
+        },
+        "Strawberry___Leaf_scorch": {
+          "n_files": 1109,
+          "n_images": 1109,
+          "non_image": []
+        },
+        "Strawberry___healthy": {
+          "n_files": 456,
+          "n_images": 456,
+          "non_image": []
+        },
+        "Tomato___Bacterial_spot": {
+          "n_files": 2127,
+          "n_images": 2127,
+          "non_image": []
+        },
+        "Tomato___Early_blight": {
+          "n_files": 1000,
+          "n_images": 1000,
+          "non_image": []
+        },
+        "Tomato___Late_blight": {
+          "n_files": 1909,
+          "n_images": 1909,
+          "non_image": []
+        },
+        "Tomato___Leaf_Mold": {
+          "n_files": 952,
+          "n_images": 952,
+          "non_image": []
+        },
+        "Tomato___Septoria_leaf_spot": {
+          "n_files": 1771,
+          "n_images": 1771,
+          "non_image": []
+        },
+        "Tomato___Spider_mites Two-spotted_spider_mite": {
+          "n_files": 1676,
+          "n_images": 1676,
+          "non_image": []
+        },
+        "Tomato___Target_Spot": {
+          "n_files": 1404,
+          "n_images": 1404,
+          "non_image": []
+        },
+        "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+          "n_files": 5357,
+          "n_images": 5357,
+          "non_image": []
+        },
+        "Tomato___Tomato_mosaic_virus": {
+          "n_files": 373,
+          "n_images": 373,
+          "non_image": []
+        },
+        "Tomato___healthy": {
+          "n_files": 1591,
+          "n_images": 1591,
+          "non_image": []
+        }
+      },
+      "n_classes": 38,
+      "n_images": 54305,
+      "extensions": {
+        ".jpg": 54303,
+        ".png": 1,
+        ".jpeg": 1
+      }
+    },
+    "segmented": {
+      "classes": {
+        "Apple___Apple_scab": {
+          "n_files": 630,
+          "n_images": 630,
+          "non_image": []
+        },
+        "Apple___Black_rot": {
+          "n_files": 621,
+          "n_images": 621,
+          "non_image": []
+        },
+        "Apple___Cedar_apple_rust": {
+          "n_files": 275,
+          "n_images": 275,
+          "non_image": []
+        },
+        "Apple___healthy": {
+          "n_files": 1645,
+          "n_images": 1645,
+          "non_image": []
+        },
+        "Blueberry___healthy": {
+          "n_files": 1502,
+          "n_images": 1502,
+          "non_image": []
+        },
+        "Cherry_(including_sour)___Powdery_mildew": {
+          "n_files": 1052,
+          "n_images": 1052,
+          "non_image": []
+        },
+        "Cherry_(including_sour)___healthy": {
+          "n_files": 854,
+          "n_images": 854,
+          "non_image": []
+        },
+        "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+          "n_files": 513,
+          "n_images": 513,
+          "non_image": []
+        },
+        "Corn_(maize)___Common_rust_": {
+          "n_files": 1192,
+          "n_images": 1192,
+          "non_image": []
+        },
+        "Corn_(maize)___Northern_Leaf_Blight": {
+          "n_files": 985,
+          "n_images": 985,
+          "non_image": []
+        },
+        "Corn_(maize)___healthy": {
+          "n_files": 1162,
+          "n_images": 1162,
+          "non_image": []
+        },
+        "Grape___Black_rot": {
+          "n_files": 1180,
+          "n_images": 1180,
+          "non_image": []
+        },
+        "Grape___Esca_(Black_Measles)": {
+          "n_files": 1384,
+          "n_images": 1384,
+          "non_image": []
+        },
+        "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+          "n_files": 1076,
+          "n_images": 1076,
+          "non_image": []
+        },
+        "Grape___healthy": {
+          "n_files": 423,
+          "n_images": 423,
+          "non_image": []
+        },
+        "Orange___Haunglongbing_(Citrus_greening)": {
+          "n_files": 5507,
+          "n_images": 5507,
+          "non_image": []
+        },
+        "Peach___Bacterial_spot": {
+          "n_files": 2297,
+          "n_images": 2297,
+          "non_image": []
+        },
+        "Peach___healthy": {
+          "n_files": 360,
+          "n_images": 360,
+          "non_image": []
+        },
+        "Pepper,_bell___Bacterial_spot": {
+          "n_files": 997,
+          "n_images": 997,
+          "non_image": []
+        },
+        "Pepper,_bell___healthy": {
+          "n_files": 1478,
+          "n_images": 1478,
+          "non_image": []
+        },
+        "Potato___Early_blight": {
+          "n_files": 1000,
+          "n_images": 1000,
+          "non_image": []
+        },
+        "Potato___Late_blight": {
+          "n_files": 1000,
+          "n_images": 1000,
+          "non_image": []
+        },
+        "Potato___healthy": {
+          "n_files": 152,
+          "n_images": 152,
+          "non_image": []
+        },
+        "Raspberry___healthy": {
+          "n_files": 371,
+          "n_images": 371,
+          "non_image": []
+        },
+        "Soybean___healthy": {
+          "n_files": 5090,
+          "n_images": 5090,
+          "non_image": []
+        },
+        "Squash___Powdery_mildew": {
+          "n_files": 1835,
+          "n_images": 1835,
+          "non_image": []
+        },
+        "Strawberry___Leaf_scorch": {
+          "n_files": 1109,
+          "n_images": 1109,
+          "non_image": []
+        },
+        "Strawberry___healthy": {
+          "n_files": 456,
+          "n_images": 456,
+          "non_image": []
+        },
+        "Tomato___Bacterial_spot": {
+          "n_files": 2127,
+          "n_images": 2127,
+          "non_image": []
+        },
+        "Tomato___Early_blight": {
+          "n_files": 1000,
+          "n_images": 1000,
+          "non_image": []
+        },
+        "Tomato___Late_blight": {
+          "n_files": 1909,
+          "n_images": 1909,
+          "non_image": []
+        },
+        "Tomato___Leaf_Mold": {
+          "n_files": 952,
+          "n_images": 952,
+          "non_image": []
+        },
+        "Tomato___Septoria_leaf_spot": {
+          "n_files": 1771,
+          "n_images": 1771,
+          "non_image": []
+        },
+        "Tomato___Spider_mites Two-spotted_spider_mite": {
+          "n_files": 1676,
+          "n_images": 1676,
+          "non_image": []
+        },
+        "Tomato___Target_Spot": {
+          "n_files": 1404,
+          "n_images": 1404,
+          "non_image": []
+        },
+        "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+          "n_files": 5357,
+          "n_images": 5357,
+          "non_image": []
+        },
+        "Tomato___Tomato_mosaic_virus": {
+          "n_files": 373,
+          "n_images": 373,
+          "non_image": []
+        },
+        "Tomato___healthy": {
+          "n_files": 1591,
+          "n_images": 1591,
+          "non_image": []
+        }
+      },
+      "n_classes": 38,
+      "n_images": 54306,
+      "extensions": {
+        ".jpg": 54306
+      }
+    }
+  },
+  "total_files": 162916,
+  "total_images": 162916,
+  "non_image_files": [],
+  "empty_dirs": []
+}

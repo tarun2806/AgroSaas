@@ -1,0 +1,38 @@
+{
+  "variant": "color",
+  "variant_dir": "/Users/pc/Documents/My Projects/AgroSaas/datasets/raw/plant_disease/plantvillage/color",
+  "n_files_seen": 54305,
+  "n_images": 54305,
+  "n_valid": 54305,
+  "n_corrupt_or_nonimage": 0,
+  "n_classes": 38,
+  "flags": {
+    "flag_tiny": 0,
+    "flag_grayscale_mode": 0,
+    "flag_unusual_ext": 1,
+    "flag_extreme_aspect": 0
+  },
+  "duplicates": {
+    "n_duplicate_groups": 21,
+    "n_extra_copies": 21,
+    "n_cross_class_groups": 0
+  },
+  "size_bytes_total": 850785369,
+  "width_range": [
+    256,
+    256
+  ],
+  "height_range": [
+    256,
+    256
+  ],
+  "modes": {
+    "RGB": 54304,
+    "RGBA": 1
+  },
+  "formats": {
+    "JPEG": 54304,
+    "PNG": 1
+  },
+  "imbalance_ratio": 36.23026315789474
+}

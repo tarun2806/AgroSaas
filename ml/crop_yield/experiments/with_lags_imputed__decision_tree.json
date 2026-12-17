@@ -1,0 +1,14 @@
+{
+  "experiment": "with_lags_imputed__decision_tree",
+  "strategy": "with_lags_imputed",
+  "model": "decision_tree",
+  "with_lags": true,
+  "duration_s": 0.3,
+  "n_features": 8,
+  "val_mae": 19.54311386245998,
+  "val_rmse": 303.2345471849467,
+  "val_r2": 0.9092949784774319,
+  "val_median_ae": 0.24774126005735833,
+  "val_mean_error": -1.5913077871485461,
+  "val_n": 3776
+}

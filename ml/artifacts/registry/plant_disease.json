@@ -1,0 +1,41 @@
+[
+  {
+    "model_name": "plant_disease_mnv3small_logreg",
+    "version": "v1",
+    "registered_at": "2026-12-17T02:46:12.385867+00:00",
+    "architecture": "MobileNetV3Small (ImageNet, frozen) + GAP(576) + LogisticRegression(lbfgs,C=4)",
+    "dataset": "plant_disease_split.csv freeze 2026-12-16 (54,305 imgs, 38 classes, group-constrained)",
+    "class_mapping": "ml/artifacts/plant_disease/features/class_index.json",
+    "validation_metrics": {
+      "val_acc": 0.8291753717586334,
+      "val_macro_f1": 0.7856498563124144,
+      "val_macro_rec": 0.7852396268898969,
+      "fit_s": 77.2
+    },
+    "test_metrics": {
+      "accuracy": 0.8479891772229738,
+      "macro_f1": 0.8057994527248359,
+      "weighted_f1": 0.8473786752562331,
+      "macro_precision": 0.813905146838353,
+      "macro_recall": 0.7997436922679859,
+      "n": 8131
+    },
+    "artifact_path": "ml/artifacts/plant_disease/disease_head.joblib + tf.keras.applications.MobileNetV3Small",
+    "preprocessing": "decode_jpeg->RGB->resize160->[-1,1]->backbone(GAP)",
+    "seed": 42,
+    "env": {
+      "python": "3.9.6",
+      "platform": "macOS-26.7.3-x86_64-i386-64bit",
+      "machine": "x86_64",
+      "packages": {
+        "scikit-learn": "1.6.1",
+        "pandas": "2.3.3",
+        "numpy": "1.26.4",
+        "tensorflow": "2.16.2",
+        "pillow": "11.3.0",
+        "matplotlib": "3.9.4"
+      }
+    },
+    "note": "end-to-end Keras fine-tune attempted; plateaued ~32% val on CPU; feature-head selected (see report 24)"
+  }
+]

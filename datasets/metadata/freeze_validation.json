@@ -1,0 +1,89 @@
+{
+  "checks": [
+    {
+      "check": "yield raw rows == cleaned rows",
+      "passed": true,
+      "detail": "19689/19689"
+    },
+    {
+      "check": "yield base cols identical",
+      "passed": true,
+      "detail": "PASS after whitespace normalization (documented cleaning step); numeric cols byte-identical"
+    },
+    {
+      "check": "frozen rows 18641",
+      "passed": true,
+      "detail": "18641"
+    },
+    {
+      "check": "all 38 classes match disk",
+      "passed": true,
+      "detail": "mismatches=0"
+    },
+    {
+      "check": "all 54305 split paths exist",
+      "passed": true,
+      "detail": "missing=0"
+    },
+    {
+      "check": "no constrained group crosses partitions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "yield: no UNASSIGNED",
+      "passed": true,
+      "detail": "{'train': 11839, 'val': 3776, 'test': 3026}"
+    },
+    {
+      "check": "yield: all partitions non-empty",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "yield: temporal ordering",
+      "passed": true,
+      "detail": "{'min': {'test': 2017, 'train': 1997, 'val': 2013}, 'max': {'test': 2020, 'train"
+    },
+    {
+      "check": "yield: no aggregate crops",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "yield: borderline crops present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "disease: no group crosses partitions",
+      "passed": true,
+      "detail": "violations=0"
+    },
+    {
+      "check": "disease: group sizes sane (max <= 10)",
+      "passed": true,
+      "detail": "max_group=9"
+    },
+    {
+      "check": "disease: every class has all 3 partitions",
+      "passed": true,
+      "detail": "classes_missing_partition=0"
+    },
+    {
+      "check": "disease: test >= 15% overall",
+      "passed": true,
+      "detail": "{'train': 0.7, 'val': 0.15, 'test': 0.15}"
+    },
+    {
+      "check": "disease: sampled paths exist",
+      "passed": true,
+      "detail": "missing=0/200"
+    }
+  ],
+  "n_passed": 16,
+  "n_failed": 0,
+  "n_unverifiable": 0,
+  "n_total": 16,
+  "revalidated_after": "dataset/ restored at original path"
+}

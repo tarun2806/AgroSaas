@@ -1,0 +1,14 @@
+{
+  "experiment": "no_lags_baseline__decision_tree",
+  "strategy": "no_lags_baseline",
+  "model": "decision_tree",
+  "with_lags": false,
+  "duration_s": 0.3,
+  "n_features": 4,
+  "val_mae": 27.190539974306382,
+  "val_rmse": 383.7795253777097,
+  "val_r2": 0.8547093801473569,
+  "val_median_ae": 0.6952380949999999,
+  "val_mean_error": -4.67786620135357,
+  "val_n": 3776
+}

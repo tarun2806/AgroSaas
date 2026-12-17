@@ -1,0 +1,12 @@
+{
+  "overall": {
+    "5-20%": 7039,
+    "1-5%": 5682,
+    "<=1%": 4050,
+    ">20%": 2806
+  },
+  "median_ratio": 0.9963333333333333,
+  "unit_definition": "UNRESOLVED - mixed conventions suspected",
+  "recommendation": "Yield usable as target with documented noise; do not overwrite",
+  "suspicious_crops": {}
+}

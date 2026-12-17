@@ -1,0 +1,14 @@
+{
+  "experiment": "with_lags_imputed__dummy_mean",
+  "strategy": "with_lags_imputed",
+  "model": "dummy_mean",
+  "with_lags": true,
+  "duration_s": 0.1,
+  "n_features": 8,
+  "val_mae": 166.6505673537511,
+  "val_rmse": 1006.9257390330891,
+  "val_r2": -0.00015856539314795803,
+  "val_median_ae": 81.1687039017458,
+  "val_mean_error": -12.678480805014791,
+  "val_n": 3776
+}

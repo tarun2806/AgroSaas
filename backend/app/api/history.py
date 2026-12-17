@@ -1,15 +1,25 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from ..models import PredictionHistory
+from ..models import db, PredictionHistory
+import uuid
 
 history_bp = Blueprint('history', __name__)
 
-@history_bp.route('/', methods=['GET'])
+
+@history_bp.route('/', methods=['GET'], strict_slashes=False)
 @jwt_required()
 def get_history():
-    user_id = get_jwt_identity()
-    history = PredictionHistory.query.filter_by(user_id=user_id).order_by(PredictionHistory.created_at.desc()).all()
-    
+    try:
+        user_id = uuid.UUID(str(get_jwt_identity()))
+    except (ValueError, TypeError):
+        return jsonify({"error": "invalid token identity"}), 401
+
+    history = (PredictionHistory.query
+               .filter_by(user_id=user_id)
+               .order_by(PredictionHistory.created_at.desc())
+               .limit(200)
+               .all())
+
     results = []
     for record in history:
         results.append({
@@ -18,7 +28,7 @@ def get_history():
             "inputs": record.inputs,
             "result": record.result,
             "confidence": record.confidence,
-            "created_at": record.created_at.isoformat()
+            "created_at": record.created_at.isoformat() if record.created_at else None
         })
-        
+
     return jsonify(results), 200

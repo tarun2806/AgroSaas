@@ -67,14 +67,31 @@
     </div>
 
     <script>
-      document.getElementById('loginForm').onsubmit = e => {
+      document.getElementById('loginForm').onsubmit = async e => {
         e.preventDefault();
-        // Simulation for complete UI feel
         const btn = e.target.querySelector('button');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin mr-2"></i> AUTHENTICATING...';
-        setTimeout(() => {
+        const [email, password] = [...e.target.querySelectorAll('input')].map(i => i.value);
+        try {
+          const resp = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            btn.innerText = data.error || 'Login failed';
+            setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; }, 2000);
+            return;
+          }
+          localStorage.setItem('agro_token', data.access_token);
           location.href = "/";
-        }, 1500);
+        } catch (err) {
+          btn.innerText = 'Connection error — try again';
+          setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; }, 2000);
+        }
       };
     </script>
   </body>

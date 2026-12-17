@@ -1,0 +1,14 @@
+{
+  "experiment": "no_lags_baseline__gradient_boosting",
+  "strategy": "no_lags_baseline",
+  "model": "gradient_boosting",
+  "with_lags": false,
+  "duration_s": 8.9,
+  "n_features": 4,
+  "val_mae": 18.676332491274,
+  "val_rmse": 296.9944666686889,
+  "val_r2": 0.9129896952466044,
+  "val_median_ae": 0.7135528785690091,
+  "val_mean_error": 2.8101785715180845,
+  "val_n": 3776
+}

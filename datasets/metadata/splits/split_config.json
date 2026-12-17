@@ -1,0 +1,104 @@
+{
+  "seed": 42,
+  "generated_by": "scripts/freeze_datasets.py",
+  "crop_yield": {
+    "mode": "A_pre_season",
+    "temporal_split": {
+      "train": "1997-2012",
+      "val": "2013-2016",
+      "test": "2017-2020"
+    },
+    "excluded_aggregates": [
+      "Oilseeds total",
+      "Other  Rabi pulses",
+      "Other Kharif pulses",
+      "Other Summer Pulses",
+      "Other Cereals",
+      "other oilseeds"
+    ],
+    "lag_features": [
+      "yield_lag1",
+      "rainfall_lag1",
+      "fertilizer_lag1",
+      "pesticide_lag1"
+    ],
+    "same_season_excluded": [
+      "Annual_Rainfall",
+      "Fertilizer",
+      "Pesticide"
+    ],
+    "leakage_excluded": [
+      "Production",
+      "Area",
+      "yield_calc"
+    ]
+  },
+  "plant_disease": {
+    "variant": "color",
+    "ratio": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    },
+    "group_constraint": "exact-MD5 + near-dup (dHash&aHash<=6) union-find groups",
+    "external_field_set": "reserved, not in any partition"
+  },
+  "validation": {
+    "checks": [
+      {
+        "check": "yield: no UNASSIGNED",
+        "passed": true,
+        "detail": "{'train': 11839, 'val': 3776, 'test': 3026}"
+      },
+      {
+        "check": "yield: all partitions non-empty",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "yield: temporal ordering",
+        "passed": true,
+        "detail": "{'min': {'test': 2017, 'train': 1997, 'val': 2013}, 'max': {'test': 2020, 'train': 2012, 'val': 2016}}"
+      },
+      {
+        "check": "yield: no aggregate crops",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "yield: borderline crops present",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "disease: no group crosses partitions",
+        "passed": true,
+        "detail": "violations=0"
+      },
+      {
+        "check": "disease: group sizes sane (max <= 10)",
+        "passed": true,
+        "detail": "max_group=9"
+      },
+      {
+        "check": "disease: every class has all 3 partitions",
+        "passed": true,
+        "detail": "classes_missing_partition=0"
+      },
+      {
+        "check": "disease: test >= 15% overall",
+        "passed": true,
+        "detail": "{'train': 0.7, 'val': 0.15, 'test': 0.15}"
+      },
+      {
+        "check": "disease: sampled paths exist",
+        "passed": null,
+        "detail": "UNVERIFIABLE - raw root missing: /Users/pc/Documents/My Projects/AgroSaas/datasets/raw/plant_disease/plantvillage/color"
+      }
+    ],
+    "n_passed": 9,
+    "n_failed": 0,
+    "n_unverifiable": 1,
+    "n_total": 10
+  }
+}

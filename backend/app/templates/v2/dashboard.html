@@ -181,19 +181,16 @@
                 </div>
                 <!-- Crop Category Selection -->
                 <div class="space-y-3">
-                  <label class="text-xs font-bold text-slate-400 uppercase ml-2">Crop Type</label>
+                  <label class="text-xs font-bold text-slate-400 uppercase ml-2">Season</label>
                   <select id="cropTypeSelect" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm bg-black/40">
-                    <option value="">Select Type</option>
-                    <option value="Kharif">Kharif (Monsoon)</option>
-                    <option value="Rabi">Rabi (Winter)</option>
-                    <option value="Zaid">Zaid (Summer)</option>
+                    <option value="">Select Season</option>
                   </select>
                 </div>
                 <!-- Crop Variety Selection -->
                 <div class="space-y-3">
                   <label class="text-xs font-bold text-slate-400 uppercase ml-2">Crop Variety</label>
                   <select id="cropSelect" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm custom-scrollbar bg-black/40" disabled>
-                    <option value="">Select Type First</option>
+                    <option value="">Select Variety</option>
                   </select>
                 </div>
                 <div class="space-y-3">
@@ -201,13 +198,27 @@
                    <input type="number" placeholder="5.0" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm bg-black/40 border-none" />
                 </div>
                 <div class="space-y-3">
-                   <label class="text-xs font-bold text-slate-400 uppercase ml-2">Last Year Yield (Optional)</label>
-                   <input type="number" placeholder="4.2" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm bg-black/40 border-none" />
+                   <label class="text-xs font-bold text-slate-400 uppercase ml-2">Crop Year</label>
+                   <input type="number" id="cropYearInput" placeholder="2025" min="1990" max="2030" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm bg-black/40 border-none" />
+                </div>
+                <div class="space-y-3">
+                   <label class="text-xs font-bold text-slate-400 uppercase ml-2">Last Year Yield (lag feature)</label>
+                   <input type="number" id="yieldLagInput" step="0.01" placeholder="4.2" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm bg-black/40 border-none" />
                 </div>
                 <button type="button" onclick="handlePredict()" id="predictBtn" class="md:col-span-2 w-full mt-6 py-6 rounded-3xl bg-agri-accent text-agri-dark font-black text-lg shadow-xl shadow-emerald-500/20 hover:scale-[1.01] transition-all">
                   GENERATE FORECAST <i class="fa-solid fa-bolt ml-2"></i>
                 </button>
               </form>
+              <div id="yieldResult" class="hidden mt-8 glass p-8 rounded-[30px] border-emerald-500/20">
+                 <div class="flex items-center justify-between mb-2">
+                    <span class="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Model Output</span>
+                    <span id="yieldModelTag" class="text-[10px] font-bold text-slate-500"></span>
+                 </div>
+                 <h4 id="yieldValue" class="text-4xl font-black text-white"></h4>
+                 <p id="yieldMeta" class="text-xs text-slate-500 mt-1"></p>
+                 <p id="yieldNotes" class="text-xs text-slate-400 mt-3 leading-relaxed"></p>
+              </div>
+              <p id="yieldError" class="hidden mt-6 text-sm text-red-400 font-medium"></p>
             </div>
           </div>
 
@@ -253,28 +264,32 @@
                 <div class="glass p-8 rounded-[40px] border-l-8 border-agri-accent flex flex-col justify-between h-[280px] bg-gradient-to-br from-emerald-500/5 to-transparent">
                    <div>
                       <div class="flex items-center justify-between mb-2">
-                         <h4 class="font-bold flex items-center"><i class="fa-solid fa-tower-broadcast mr-3 text-agri-accent"></i>Node #BLR-MASTER</h4>
+                         <h4 class="font-bold flex items-center"><i class="fa-solid fa-tower-broadcast mr-3 text-agri-accent"></i><span id="nodeName">No sensor selected</span></h4>
                          <div id="nodeStatus" class="flex items-center space-x-2 bg-agri-accent/10 px-3 py-1 rounded-full border border-agri-accent/20">
-                            <span class="w-1.5 h-1.5 bg-agri-accent rounded-full animate-pulse"></span>
-                            <span class="text-[9px] font-black text-agri-accent uppercase tracking-widest">Live</span>
+                            <span id="nodeStatusDot" class="w-1.5 h-1.5 bg-slate-500 rounded-full"></span>
+                            <span id="nodeStatusText" class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Offline</span>
                          </div>
                       </div>
-                      <p class="text-[10px] text-slate-500 uppercase font-black">Bengaluru Urban - Site Alpha</p>
+                      <p id="nodeSubtitle" class="text-[10px] text-slate-500 uppercase font-black">Connect a sensor to begin</p>
                    </div>
                    
                    <div class="grid grid-cols-2 gap-4">
                       <div class="glass p-3 rounded-2xl bg-black/20">
                          <p class="text-[9px] text-slate-500 font-bold uppercase mb-1">Moisture</p>
-                         <h5 id="sim-moist" class="text-xl font-bold">28.4%</h5>
+                         <h5 id="sim-moist" class="text-xl font-bold">--</h5>
                       </div>
                       <div class="glass p-3 rounded-2xl bg-black/20">
                          <p class="text-[9px] text-slate-500 font-bold uppercase mb-1">Soil pH</p>
-                         <h5 id="sim-ph" class="text-xl font-bold">6.8</h5>
+                         <h5 id="sim-ph" class="text-xl font-bold">--</h5>
+                      </div>
+                      <div class="glass p-3 rounded-2xl bg-black/20 col-span-2">
+                         <p class="text-[9px] text-slate-500 font-bold uppercase mb-1">Last Reading</p>
+                         <h5 id="nodeLastSeen" class="text-sm font-bold">No data received</h5>
                       </div>
                    </div>
 
-                   <button onclick="toggleSimulation()" id="simBtn" class="w-full py-3 glass rounded-2xl text-[10px] font-black uppercase tracking-widest text-emerald-400 hover:bg-emerald-500/10 active:scale-95 transition">
-                      <i class="fa-solid fa-play mr-2"></i> Run IoT Demo Simulation
+                   <button onclick="refreshSensors()" id="simBtn" class="w-full py-3 glass rounded-2xl text-[10px] font-black uppercase tracking-widest text-emerald-400 hover:bg-emerald-500/10 active:scale-95 transition">
+                      <i class="fa-solid fa-rotate mr-2"></i> Refresh Live Data
                    </button>
                 </div>
                 
@@ -285,7 +300,7 @@
                        <div class="absolute inset-x-0 bottom-0 bg-blue-500/20 h-1/2"></div>
                        <i class="fa-solid fa-clouds text-4xl absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-slate-400 opacity-20"></i>
                    </div>
-                   <p class="text-[10px] text-slate-500 leading-relaxed font-medium">Remote sensing indicates 42% humidity levels in your region. Optimal for nitrogen application.</p>
+                   <p id="sensorSummary" class="text-[10px] text-slate-500 leading-relaxed font-medium">Loading sensor network status…</p>
                 </div>
              </div>
           </div>
@@ -312,51 +327,71 @@
         "West Bengal": ["Alipurduar", "Bankura", "Birbhum", "Cooch Behar", "Dakshin Dinajpur", "Darjeeling", "Hooghly", "Howrah", "Jalpaiguri", "Jhargram", "Kalimpong", "Kolkata", "Malda", "Murshidabad", "Nadia", "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"]
       };
 
-      const CROPS = {
-        "Kharif": ["Paddy (Rice)", "Maize (Corn)", "Jowar (Sorghum)", "Bajra", "Pigeon Pea", "Green Gram", "Black Gram", "Groundnut", "Cotton", "Sugarcane", "Soybean", "Ragi"],
-        "Rabi": ["Wheat", "Barley", "Oats", "Chickpea", "Linseed", "Mustard", "Garlic", "Coriander", "Lentil", "Peas"],
-        "Zaid": ["Watermelon", "Muskmelon", "Cucumber", "Bitter Gourd", "Pumpkin", "Brinjal", "Okra", "Tomato"]
-      };
+      const CROPS = {};
 
-      // Populate Dropdowns
-      function initDropdowns() {
+      function authToken() { return localStorage.getItem('agro_token'); }
+      function authHeaders(json) {
+        const h = { 'Authorization': 'Bearer ' + authToken() };
+        if (json) h['Content-Type'] = 'application/json';
+        return h;
+      }
+      function requireAuth() {
+        if (!authToken()) { location.href = '/login'; return false; }
+        return true;
+      }
+      async function apiFetch(url, opts) {
+        const r = await fetch(url, opts);
+        if (r.status === 401) { localStorage.removeItem('agro_token'); location.href = '/login'; throw new Error('session expired'); }
+        return r;
+      }
+
+      // Populate Dropdowns from the model's supported values
+      async function initDropdowns() {
         const stateSel = document.getElementById('stateSelect');
         const districtSel = document.getElementById('districtSelect');
         const cropTypeSel = document.getElementById('cropTypeSelect');
         const cropSel = document.getElementById('cropSelect');
 
-        // States
-        Object.keys(STATES_DISTRICTS).sort().forEach(state => {
-          const opt = document.createElement('option');
-          opt.value = opt.innerText = state;
-          stateSel.appendChild(opt);
-        });
+        try {
+          const resp = await apiFetch('/api/ml/crop-yield/options', { headers: authHeaders() });
+          if (!resp.ok) throw new Error('options unavailable');
+          const { supported } = await resp.json();
+
+          supported.states.forEach(state => {
+            const opt = document.createElement('option');
+            opt.value = opt.innerText = state;
+            stateSel.appendChild(opt);
+          });
+          supported.seasons.forEach(season => {
+            const opt = document.createElement('option');
+            opt.value = opt.innerText = season;
+            cropTypeSel.appendChild(opt);
+          });
+          supported.crops.forEach(crop => {
+            const opt = document.createElement('option');
+            opt.value = opt.innerText = crop;
+            cropSel.appendChild(opt);
+          });
+          cropSel.disabled = false;
+        } catch (e) {
+          console.error('Failed to load model options:', e);
+        }
 
         stateSel.onchange = () => {
           districtSel.innerHTML = '<option value="">Select District</option>';
-          if(stateSel.value) {
-            STATES_DISTRICTS[stateSel.value].sort().forEach(dist => {
+          const districts = STATES_DISTRICTS[stateSel.value];
+          if(districts && districts.length) {
+            districts.sort().forEach(dist => {
               const opt = document.createElement('option');
               opt.value = opt.innerText = dist;
               districtSel.appendChild(opt);
             });
             districtSel.disabled = false;
           } else {
+            const opt = document.createElement('option');
+            opt.value = ""; opt.innerText = "District data unavailable";
+            districtSel.appendChild(opt);
             districtSel.disabled = true;
-          }
-        };
-
-        cropTypeSel.onchange = () => {
-          cropSel.innerHTML = '<option value="">Select Variety</option>';
-          if(cropTypeSel.value) {
-            CROPS[cropTypeSel.value].sort().forEach(crop => {
-              const opt = document.createElement('option');
-              opt.value = opt.innerText = crop;
-              cropSel.appendChild(opt);
-            });
-            cropSel.disabled = false;
-          } else {
-            cropSel.disabled = true;
           }
         };
       }
@@ -368,15 +403,94 @@
         document.getElementById('nav-' + viewId).classList.add('nav-active', 'text-white');
         const titles = { dashboard: 'Dashboard', yield: 'Yield Prediction', pest: 'Pest Analysis', sensors: 'IOT Smart Lab' };
         document.getElementById('viewTitle').innerText = titles[viewId];
+        if (viewId === 'sensors') refreshSensors();
+      }
+
+      // Weather card — real OpenWeather observation for first farm's location
+      async function loadWeather() {
+        try {
+          const farmsResp = await apiFetch('/api/farms/', { headers: authHeaders() });
+          if (!farmsResp.ok) return;
+          const farms = await farmsResp.json();
+          const loc = farms.length && farms[0].location ? farms[0].location : 'Bengaluru';
+          const wResp = await apiFetch(`/api/weather/current?location=${encodeURIComponent(loc)}`, { headers: authHeaders() });
+          if (!wResp.ok) {
+            document.getElementById('sensorSummary').innerText =
+              `Weather unavailable for ${loc} (provider error).`;
+            return;
+          }
+          const w = await wResp.json();
+          if (!w.available) {
+            document.getElementById('sensorSummary').innerText =
+              `Weather unavailable for ${loc}: ${w.reason || w.status}.`;
+            return;
+          }
+          document.getElementById('sensorSummary').innerText =
+            `${w.location}: ${w.temperature_c}°C, ${w.humidity_pct}% humidity, ${w.condition || 'n/a'} — observed ${w.fetched_at}`;
+        } catch (e) {
+          if (e.message !== 'session expired') {
+            document.getElementById('sensorSummary').innerText = 'Weather service unreachable.';
+          }
+        }
       }
 
       async function handlePredict() {
         const btn = document.getElementById('predictBtn');
-        btn.innerHTML = 'SYNCING SATELLITE DATA... <i class="fa-solid fa-satellite animate-pulse ml-2"></i>';
-        setTimeout(() => {
-          btn.innerHTML = 'ESTIMATED: 5.4 T/Ha <i class="fa-solid fa-check-circle ml-2"></i>';
-          btn.classList.replace('bg-agri-accent', 'bg-blue-600');
-        }, 2000);
+        const resultBox = document.getElementById('yieldResult');
+        const errBox = document.getElementById('yieldError');
+        resultBox.classList.add('hidden');
+        errBox.classList.add('hidden');
+
+        const crop = document.getElementById('cropSelect').value;
+        const state = document.getElementById('stateSelect').value;
+        const season = document.getElementById('cropTypeSelect').value;
+        const cropYear = parseInt(document.getElementById('cropYearInput').value, 10);
+        const yieldLag = document.getElementById('yieldLagInput').value;
+
+        if (!crop || !state || !season || !cropYear) {
+          errBox.innerText = 'Please select crop, state, season and enter a crop year.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = 'RUNNING MODEL INFERENCE... <i class="fa-solid fa-rotate fa-spin ml-2"></i>';
+
+        try {
+          const resp = await apiFetch('/api/ml/crop-yield/predict', {
+            method: 'POST',
+            headers: authHeaders(true),
+            body: JSON.stringify({
+              crop, state, season, crop_year: cropYear,
+              yield_lag1: yieldLag === '' ? null : parseFloat(yieldLag)
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            const detail = data.details ? ' — ' + Object.entries(data.details).map(([k,v]) => `${k}: ${v}`).join('; ') : '';
+            errBox.innerText = (data.error || 'Prediction failed') + detail;
+            errBox.classList.remove('hidden');
+            return;
+          }
+          document.getElementById('yieldValue').innerText =
+            `~${data.predicted_yield} (dataset units)`;
+          document.getElementById('yieldMeta').innerText =
+            `${data.crop} · ${data.state} · ${data.season} · ${data.crop_year} — ${data.model_name} ${data.model_version}`;
+          document.getElementById('yieldNotes').innerText =
+            (data.limitations || []).join(' ') + ' ' + (data.unit_note || '');
+          document.getElementById('yieldModelTag').innerText =
+            `${data.model_name} · ${data.model_version} · ${data.prediction_mode}`;
+          resultBox.classList.remove('hidden');
+        } catch (e) {
+          if (e.message !== 'session expired') {
+            errBox.innerText = 'Could not reach the prediction service. Please try again.';
+            errBox.classList.remove('hidden');
+          }
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
       }
 
       // Pest Logic Fix
@@ -394,25 +508,42 @@
          formData.append('image', file);
 
          try {
-            const response = await fetch(`/api/pest/detect`, {
+            const response = await apiFetch(`/api/ml/plant-disease/predict`, {
                method: 'POST',
+               headers: authHeaders(),
                body: formData
             });
             const data = await response.json();
-            
-            if(data.pest) {
-               document.getElementById('pestName').innerText = data.pest;
-               document.getElementById('pestConfidence').innerText = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
-               document.getElementById('pestTreatment').innerText = data.treatment;
+
+            if (!response.ok) {
+               document.getElementById('pestName').innerText = "Diagnosis Unavailable";
+               document.getElementById('pestConfidence').innerText = "";
+               document.getElementById('pestTreatment').innerText = data.error || 'The diagnostic service returned an error. Please try a different image.';
                const badge = document.getElementById('threatBadge');
-               badge.innerText = `Threat: ${data.threat_level}`;
-               badge.className = data.threat_level === 'Critical' ? 'bg-red-500/20 text-red-500' : 'bg-agri-warning/20 text-agri-warning';
-               badge.classList.add('px-3', 'py-1', 'rounded-full', 'text-[10px]', 'font-black', 'uppercase', 'tracking-widest', 'mb-2', 'inline-block');
+               badge.innerText = 'Error';
+               badge.className = 'bg-red-500/20 text-red-400 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-2 inline-block';
+               return;
             }
+
+            const healthy = data.status === 'healthy';
+            document.getElementById('pestName').innerText = data.disease
+               ? `${data.plant} — ${data.disease}`
+               : `${data.plant} — Healthy`;
+            document.getElementById('pestConfidence').innerText =
+               `Model confidence: ${(data.confidence * 100).toFixed(1)}% · ${data.model_name} ${data.model_version}`;
+            document.getElementById('pestTreatment').innerText =
+               (data.limitations || []).join(' ') + ' ' + (data.confidence_note || '');
+            const badge = document.getElementById('threatBadge');
+            badge.innerText = healthy ? 'Status: Healthy' : 'Status: Disease Detected';
+            badge.className = healthy
+               ? 'bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-2 inline-block'
+               : 'bg-red-500/20 text-red-400 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-2 inline-block';
          } catch(err) {
+            if (err.message === 'session expired') return;
             console.error("Diagnostic Error:", err);
-            document.getElementById('pestName').innerText = "Stem Borer (Fallback)";
-            document.getElementById('pestTreatment').innerText = "Error connecting to server. Simulating: Remove and destroy infested plants.";
+            document.getElementById('pestName').innerText = "Diagnosis Unavailable";
+            document.getElementById('pestConfidence').innerText = "";
+            document.getElementById('pestTreatment').innerText = "Could not reach the diagnostic service. Check your connection and try again.";
          }
       }
 
@@ -444,28 +575,70 @@
         });
       };
 
-      // IoT Simulation Logic
-      let simInterval = null;
-      function toggleSimulation() {
-        const btn = document.getElementById('simBtn');
-        if(simInterval) {
-          clearInterval(simInterval);
-          simInterval = null;
-          btn.innerHTML = '<i class="fa-solid fa-play mr-2"></i> Run IoT Demo Simulation';
-          btn.classList.remove('bg-red-500/10', 'text-red-400');
-        } else {
-          btn.innerHTML = '<i class="fa-solid fa-stop mr-2"></i> Stop Simulation';
-          btn.classList.add('bg-red-500/10', 'text-red-400');
-          simInterval = setInterval(() => {
-            document.getElementById('sim-moist').innerText = (25 + Math.random() * 10).toFixed(1) + '%';
-            document.getElementById('sim-ph').innerText = (6.0 + Math.random() * 1.5).toFixed(1);
-          }, 2000);
+      // IoT live data — real API only, no simulated readings
+      let sensorTimer = null;
+      async function refreshSensors() {
+        try {
+          const farmsResp = await apiFetch('/api/farms/', { headers: authHeaders() });
+          if (!farmsResp.ok) throw new Error('farms unavailable');
+          const farms = await farmsResp.json();
+          if (!farms.length) {
+            document.getElementById('nodeName').innerText = 'No farm registered';
+            document.getElementById('nodeSubtitle').innerText = 'Create a farm to attach sensors';
+            document.getElementById('sensorSummary').innerText = 'No farms found — register a farm before adding sensors.';
+            return;
+          }
+          const farm = farms[0];
+          document.getElementById('nodeSubtitle').innerText =
+            `${farm.name}${farm.location ? ' — ' + farm.location : ''}`;
+
+          const sResp = await apiFetch(`/api/sensors/data/latest?farm_id=${farm.id}`, { headers: authHeaders() });
+          if (!sResp.ok) throw new Error('sensors unavailable');
+          const sensors = await sResp.json();
+
+          const active = sensors.filter(x => x.sensor.status === 'active');
+          const online = active.filter(x => x.online);
+          document.getElementById('sensorSummary').innerText =
+            `${sensors.length} sensor(s) registered · ${online.length} online · ${active.length - online.length} offline` +
+            (sensors.length === 0 ? ' — register a device via POST /api/sensors/ to begin.' : '');
+
+          const first = sensors[0];
+          if (!first) {
+            document.getElementById('nodeName').innerText = 'No sensors registered';
+            document.getElementById('nodeStatusText').innerText = 'Offline';
+            document.getElementById('nodeLastSeen').innerText = 'No data received';
+            return;
+          }
+          const s = first.sensor, r = first.latest;
+          document.getElementById('nodeName').innerText = s.name || s.device_id;
+          document.getElementById('nodeStatusText').innerText = first.online ? 'Online' : 'Offline';
+          document.getElementById('nodeStatusDot').className =
+            'w-1.5 h-1.5 rounded-full ' + (first.online ? 'bg-agri-accent animate-pulse' : 'bg-red-400');
+          if (r) {
+            document.getElementById('sim-moist').innerText =
+              r.soil_moisture != null ? r.soil_moisture + '%' : '--';
+            document.getElementById('sim-ph').innerText =
+              r.ph_level != null ? r.ph_level : '--';
+            document.getElementById('nodeLastSeen').innerText =
+              `Received ${r.timestamp || r.reading_ts || ''} via ${r.source}`;
+          } else {
+            document.getElementById('sim-moist').innerText = '--';
+            document.getElementById('sim-ph').innerText = '--';
+            document.getElementById('nodeLastSeen').innerText = 'No data received yet';
+          }
+        } catch (e) {
+          if (e.message === 'session expired') return;
+          document.getElementById('sensorSummary').innerText =
+            'Sensor service unavailable — check connection and retry.';
         }
       }
+      function toggleSimulation() { refreshSensors(); }
 
       window.onload = () => {
+        if (!requireAuth()) return;
         initDropdowns();
         renderChart();
+        loadWeather();
         showView('dashboard');
       };
     </script>

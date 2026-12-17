@@ -18,7 +18,10 @@ def create_app(config_class=Config):
     db.init_app(app)
     ma.init_app(app)
     jwt = JWTManager(app)
-    CORS(app)
+    # CORS: same-origin app needs none; allow only explicitly configured origins
+    cors_origins = [o.strip() for o in os.environ.get(
+        "CORS_ORIGINS", "http://localhost:5001,http://127.0.0.1:5001").split(",") if o.strip()]
+    CORS(app, origins=cors_origins)
 
     # Logging Configuration
     # (Disabled file-based logging for Vercel compatibility)
@@ -27,19 +30,20 @@ def create_app(config_class=Config):
 
     # Register Blueprints
     from .api.auth import auth_bp
-    from .api.yield_bp import yield_bp
-    from .api.pest import pest_bp
     from .api.sensors import sensors_bp
     from .api.history import history_bp
     from .api.home import home_bp
+    from .api.farms import farms_bp
+    from .api.weather import weather_bp
 
+    from .api.ml import ml_bp
     app.register_blueprint(home_bp)
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
-
-    app.register_blueprint(yield_bp, url_prefix='/api/yield')
-    app.register_blueprint(pest_bp, url_prefix='/api/pest')
+    app.register_blueprint(ml_bp, url_prefix='/api/ml')
+    app.register_blueprint(farms_bp, url_prefix='/api/farms')
     app.register_blueprint(sensors_bp, url_prefix='/api/sensors')
     app.register_blueprint(history_bp, url_prefix='/api/history')
+    app.register_blueprint(weather_bp, url_prefix='/api/weather')
 
     # Error Handlers
     @app.errorhandler(404)
@@ -70,6 +74,15 @@ def create_app(config_class=Config):
     def invalid_token_callback(error):
         return jsonify({"error": "Signature verification failed"}), 401
 
+    # Baseline security headers on every response
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'DENY')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        response.headers.setdefault('Permissions-Policy', 'camera=(self), microphone=()')
+        return response
+
     # Request Logging Middleware
     @app.before_request
     def log_request_info():
@@ -81,11 +94,11 @@ def create_app(config_class=Config):
     def health_check():
         """Hardened Health check endpoint for Render zero-downtime deployment."""
         from .utils.weather import weather_service
-        is_mock_ai = os.environ.get("RENDER") == "1" or os.environ.get("VERCEL") == "1" or os.environ.get("USE_MOCK_AI") == "1"
-        
+        from .services.ml_service import YIELD_BUNDLE, DISEASE_HEAD
+
         status = {
             "status": "ok",
-            "ai": "mock" if is_mock_ai else "active",
+            "ai": "integrated" if (YIELD_BUNDLE.exists() and DISEASE_HEAD.exists()) else "unavailable",
             "db": "disconnected",
             "cache": "redis" if weather_service.redis is not None else "in-memory"
         }

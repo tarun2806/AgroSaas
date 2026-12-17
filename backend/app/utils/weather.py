@@ -1,94 +1,221 @@
-import requests
+"""Weather service — OpenWeather current conditions + forecast.
+
+Contract:
+- All public functions return a dict with "available": bool.
+- NEVER returns fabricated weather values. On provider failure the result is
+  {"available": False, "status": "unavailable", "reason": ...}.
+- Cached entries carry "fetched_at"; callers can detect staleness. A stale
+  cache entry is only served if it is younger than CACHE_TTL_SECONDS — after
+  that the provider is re-queried, and failure yields unavailable (never stale
+  data presented as current).
+- Units: metric — temperature °C, humidity %, rainfall mm, wind m/s.
+"""
 import os
-import redis
 import json
-from datetime import datetime, timedelta
+import logging
+import redis
+import requests
+from datetime import datetime, timezone, timedelta
+
+logger = logging.getLogger("AgroSaaS-Weather")
+
+CURRENT_URL = "https://api.openweathermap.org/data/2.5/weather"
+FORECAST_URL = "https://api.openweathermap.org/data/2.5/forecast"
+TIMEOUT = 5
+CACHE_TTL_SECONDS = 1800          # 30 min
+FORECAST_CACHE_TTL_SECONDS = 10800  # 3 h (forecast updates ~3-hourly)
+
 
 class WeatherService:
     def __init__(self):
         self.api_key = os.getenv('OPENWEATHER_API_KEY')
         self.redis_host = os.getenv('REDIS_HOST', 'localhost')
         self.redis_port = int(os.getenv('REDIS_PORT', 6379))
-        self.base_url = "https://api.openweathermap.org/data/2.5/weather"
-        self.in_memory_cache = {} # Fallback
-        
-        try:
-            self.redis = redis.StrictRedis(host=self.redis_host, port=self.redis_port, decode_responses=True, socket_connect_timeout=2)
-            self.redis.ping()
-            print(f"✅ Connected to Redis at {self.redis_host}:{self.redis_port}")
-        except Exception as e:
-            print(f"❌ Redis Connection Error: {str(e)}. Falling back to in-memory cache.")
-            self.redis = None
+        self._redis = None
+        self._redis_failed = False
+        self._mem_cache = {}
 
-    def get_weather(self, district):
-        """
-        Fetches weather data for a district. Uses Redis for distributed caching, or in-memory fallback.
-        """
-        cache_key = f"weather:{district}"
-        
-        # Check Redis cache
-        if self.redis:
-            try:
-                cached_data = self.redis.get(cache_key)
-                if cached_data:
-                    print(f"🌡️ Using Redis cached weather for {district}")
-                    return json.loads(cached_data)
-            except Exception as e:
-                print(f"⚠️ Redis read error: {e}")
-                self.redis = None # Fallback to in-memory for future requests if Redis fails
-                
-        # Check In-Memory fallback cache
-        if not self.redis and cache_key in self.in_memory_cache:
-            cache_entry = self.in_memory_cache[cache_key]
-            if datetime.now() < cache_entry['expiry']:
-                print(f"🌡️ Using In-Memory cached weather for {district}")
-                return cache_entry['data']
-            else:
-                del self.in_memory_cache[cache_key] # Expired
-
-        if not self.api_key:
-            print("⚠️ OpenWeather API Key missing.")
+    # ---------- cache helpers ----------
+    def _cache_client(self):
+        if self._redis_failed:
             return None
+        if self._redis is None:
+            try:
+                r = redis.StrictRedis(host=self.redis_host,
+                                      port=self.redis_port,
+                                      decode_responses=True,
+                                      socket_connect_timeout=2)
+                r.ping()
+                self._redis = r
+                logger.info("Connected to Redis at %s:%s", self.redis_host, self.redis_port)
+            except Exception as e:
+                logger.warning("Redis unavailable (%s); using in-memory cache", e)
+                self._redis_failed = True
+                return None
+        return self._redis
 
+    @property
+    def redis(self):
+        """Kept for /health status reporting."""
+        return self._cache_client()
+
+    def _cache_get(self, key):
+        r = self._cache_client()
+        if r is not None:
+            try:
+                raw = r.get(key)
+                if raw:
+                    return json.loads(raw)
+            except Exception as e:
+                logger.warning("Redis read error: %s", e)
+        entry = self._mem_cache.get(key)
+        if entry and datetime.now(timezone.utc) < entry['expiry']:
+            return entry['data']
+        return None
+
+    def _cache_set(self, key, data, ttl):
+        payload = json.dumps(data)
+        r = self._cache_client()
+        if r is not None:
+            try:
+                r.setex(key, ttl, payload)
+                return
+            except Exception as e:
+                logger.warning("Redis write error: %s", e)
+        self._mem_cache[key] = {
+            'data': data,
+            'expiry': datetime.now(timezone.utc) + timedelta(seconds=ttl),
+        }
+
+    # ---------- provider calls ----------
+    def _request(self, url, params):
+        """Returns parsed JSON dict or raises WeatherUnavailable."""
+        if not self.api_key:
+            raise WeatherUnavailable("OPENWEATHER_API_KEY not configured")
         try:
-            params = {
-                'q': f"{district},IN",
-                'appid': self.api_key,
-                'units': 'metric'
-            }
-            response = requests.get(self.base_url, params=params, timeout=5)
-            response.raise_for_status()
-            
-            weather_raw = response.json()
-            processed_data = {
-                'temperature': weather_raw['main'].get('temp'),
-                'humidity': weather_raw['main'].get('humidity'),
-                'rainfall': weather_raw.get('rain', {}).get('1h', 0) * 24 
-            }
-            
-            # Save to Cache with 30-minute expiration
-            if self.redis:
-                try:
-                    self.redis.setex(cache_key, 1800, json.dumps(processed_data))
-                except Exception as e:
-                    print(f"⚠️ Redis write error: {e}")
-                    self.redis = None
-                    self.in_memory_cache[cache_key] = {"data": processed_data, "expiry": datetime.now() + timedelta(minutes=30)}
-            else:
-                self.in_memory_cache[cache_key] = {"data": processed_data, "expiry": datetime.now() + timedelta(minutes=30)}
-                print(f"💾 Saved weather to In-Memory cache for {district}")
-            
-            return processed_data
+            resp = requests.get(url, params={**params, 'appid': self.api_key,
+                                             'units': 'metric'},
+                                timeout=TIMEOUT)
+        except requests.RequestException as e:
+            raise WeatherUnavailable(f"provider request failed: {e}")
+        if resp.status_code == 429:
+            raise WeatherUnavailable("provider rate limit exceeded", retryable=True)
+        if resp.status_code == 401:
+            raise WeatherUnavailable("provider rejected API key")
+        if resp.status_code == 404:
+            raise WeatherUnavailable("location not found")
+        if resp.status_code != 200:
+            raise WeatherUnavailable(f"provider HTTP {resp.status_code}")
+        try:
+            return resp.json()
+        except ValueError:
+            raise WeatherUnavailable("provider returned invalid JSON")
 
-        except Exception as e:
-            print(f"❌ Weather API Error: {str(e)}. Using safe fallback data.")
-            # Hardened Fallback: Return a valid but neutral weather object instead of None
-            return {
-                'temperature': 25.0,
-                'humidity': 60.0,
-                'rainfall': 0.0,
-                'status': 'fallback'
-            }
+    # ---------- public API ----------
+    def get_current(self, location):
+        """Current observations. Returns dict with available=True/False."""
+        location = (location or '').strip()
+        if not location or len(location) > 100:
+            return {"available": False, "status": "invalid_location"}
+        key = f"weather:current:{location.lower()}"
+        cached = self._cache_get(key)
+        if cached:
+            return cached
+        try:
+            raw = self._request(CURRENT_URL, {'q': f"{location},IN"})
+        except WeatherUnavailable as e:
+            logger.warning("current weather unavailable for %r: %s", location, e)
+            return {"available": False, "status": "unavailable",
+                    "reason": str(e), "location": location}
+        main = raw.get('main') or {}
+        wind = raw.get('wind') or {}
+        weather = (raw.get('weather') or [{}])[0]
+        rain = raw.get('rain') or {}
+        result = {
+            "available": True,
+            "kind": "observation",
+            "location": raw.get('name', location),
+            "country": (raw.get('sys') or {}).get('country'),
+            "fetched_at": datetime.now(timezone.utc).isoformat(),
+            "temperature_c": main.get('temp'),
+            "feels_like_c": main.get('feels_like'),
+            "humidity_pct": main.get('humidity'),
+            "pressure_hpa": main.get('pressure'),
+            "rainfall_mm": rain.get('1h'),
+            "wind_speed_ms": wind.get('speed'),
+            "wind_deg": wind.get('deg'),
+            "condition": weather.get('description'),
+            "condition_icon": weather.get('icon'),
+        }
+        if result["temperature_c"] is None:
+            return {"available": False, "status": "unavailable",
+                    "reason": "provider response missing fields",
+                    "location": location}
+        self._cache_set(key, result, CACHE_TTL_SECONDS)
+        return result
+
+    def get_forecast(self, location, days=5):
+        """Daily-aggregated forecast (observation vs forecast clearly split)."""
+        location = (location or '').strip()
+        if not location or len(location) > 100:
+            return {"available": False, "status": "invalid_location"}
+        key = f"weather:forecast:{location.lower()}"
+        cached = self._cache_get(key)
+        if cached:
+            return cached
+        try:
+            raw = self._request(FORECAST_URL, {'q': f"{location},IN", 'cnt': 40})
+        except WeatherUnavailable as e:
+            logger.warning("forecast unavailable for %r: %s", location, e)
+            return {"available": False, "status": "unavailable",
+                    "reason": str(e), "location": location}
+        entries = raw.get('list') or []
+        if not entries:
+            return {"available": False, "status": "unavailable",
+                    "reason": "provider returned no forecast entries",
+                    "location": location}
+        daily = {}
+        for e in entries:
+            ts = e.get('dt')
+            if not ts:
+                continue
+            day = datetime.fromtimestamp(ts, tz=timezone.utc).date().isoformat()
+            slot = daily.setdefault(day, {
+                "date": day, "temp_min_c": None, "temp_max_c": None,
+                "rainfall_mm": 0.0, "humidity_pct": None, "condition": None,
+            })
+            main = e.get('main') or {}
+            t = main.get('temp')
+            tmin = main.get('temp_min')
+            tmax = main.get('temp_max')
+            if tmin is not None:
+                slot["temp_min_c"] = tmin if slot["temp_min_c"] is None else min(slot["temp_min_c"], tmin)
+            if tmax is not None:
+                slot["temp_max_c"] = tmax if slot["temp_max_c"] is None else max(slot["temp_max_c"], tmax)
+            if t is not None:
+                slot["temp_min_c"] = t if slot["temp_min_c"] is None else min(slot["temp_min_c"], t)
+                slot["temp_max_c"] = t if slot["temp_max_c"] is None else max(slot["temp_max_c"], t)
+            slot["rainfall_mm"] = round(slot["rainfall_mm"] + (e.get('rain', {}) or {}).get('3h', 0.0), 2)
+            slot["humidity_pct"] = main.get('humidity')
+            w = (e.get('weather') or [{}])[0]
+            slot["condition"] = w.get('description') or slot["condition"]
+        days_list = [daily[d] for d in sorted(daily)][:days]
+        result = {
+            "available": True,
+            "kind": "forecast",
+            "location": raw.get('city', {}).get('name', location),
+            "fetched_at": datetime.now(timezone.utc).isoformat(),
+            "days": days_list,
+        }
+        self._cache_set(key, result, FORECAST_CACHE_TTL_SECONDS)
+        return result
+
+
+class WeatherUnavailable(Exception):
+    def __init__(self, msg, retryable=False):
+        super().__init__(msg)
+        self.retryable = retryable
+
 
 # Singleton instance
 weather_service = WeatherService()

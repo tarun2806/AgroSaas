@@ -1,0 +1,224 @@
+{
+  "n_rows": 19689,
+  "columns": [
+    "Crop",
+    "Crop_Year",
+    "Season",
+    "State",
+    "Area",
+    "Production",
+    "Annual_Rainfall",
+    "Fertilizer",
+    "Pesticide",
+    "Yield"
+  ],
+  "univariate_Area": {
+    "min": 0.5,
+    "p1": 3.0,
+    "median": 9317.0,
+    "p99": 3299225.599999999,
+    "max": 50808100.0,
+    "skew": 21.858217797355426,
+    "zeros": 0
+  },
+  "univariate_Production": {
+    "min": 0.0,
+    "p1": 2.0,
+    "median": 13804.0,
+    "p99": 37571119.59999946,
+    "max": 6326000000.0,
+    "skew": 19.299193411606723,
+    "zeros": 112
+  },
+  "univariate_Annual_Rainfall": {
+    "min": 301.3,
+    "p1": 345.6,
+    "median": 1247.6,
+    "p99": 4472.3,
+    "max": 6552.7,
+    "skew": 2.1317850114644354,
+    "zeros": 0
+  },
+  "univariate_Fertilizer": {
+    "min": 54.17,
+    "p1": 400.2,
+    "median": 1234957.44,
+    "p99": 442726956.67199993,
+    "max": 4835406877.0,
+    "skew": 13.412598810025766,
+    "zeros": 0
+  },
+  "univariate_Pesticide": {
+    "min": 0.09,
+    "p1": 0.72,
+    "median": 2421.9,
+    "p99": 885873.2615999997,
+    "max": 15750511.0,
+    "skew": 25.635746086843607,
+    "zeros": 0
+  },
+  "univariate_Yield": {
+    "min": 0.0,
+    "p1": 0.08124117652,
+    "median": 1.03,
+    "p99": 104.27338669599955,
+    "max": 21105.0,
+    "skew": 12.785264685628691,
+    "zeros": 112
+  },
+  "categorical_Crop": {
+    "n_unique": 55,
+    "top10": {
+      "Rice": 1197,
+      "Maize": 975,
+      "Moong(Green Gram)": 740,
+      "Urad": 733,
+      "Groundnut": 725,
+      "Sesamum": 685,
+      "Potato": 628,
+      "Sugarcane": 605,
+      "Wheat": 545,
+      "Rapeseed &Mustard": 528
+    }
+  },
+  "categorical_Season": {
+    "n_unique": 6,
+    "top10": {
+      "Kharif": 8232,
+      "Rabi": 5742,
+      "Whole Year": 3717,
+      "Summer": 1195,
+      "Autumn": 414,
+      "Winter": 389
+    }
+  },
+  "categorical_State": {
+    "n_unique": 30,
+    "top10": {
+      "Karnataka": 1432,
+      "Andhra Pradesh": 1266,
+      "West Bengal": 1094,
+      "Chhattisgarh": 915,
+      "Bihar": 896,
+      "Madhya Pradesh": 845,
+      "Uttar Pradesh": 825,
+      "Tamil Nadu": 822,
+      "Gujarat": 817,
+      "Maharashtra": 770
+    }
+  },
+  "records_per_year": {
+    "1997": 410,
+    "1998": 646,
+    "1999": 650,
+    "2000": 772,
+    "2001": 750,
+    "2002": 815,
+    "2003": 801,
+    "2004": 787,
+    "2005": 811,
+    "2006": 823,
+    "2007": 828,
+    "2008": 847,
+    "2009": 865,
+    "2010": 859,
+    "2011": 907,
+    "2012": 894,
+    "2013": 976,
+    "2014": 965,
+    "2015": 998,
+    "2016": 1036,
+    "2017": 1070,
+    "2018": 1063,
+    "2019": 1079,
+    "2020": 37
+  },
+  "correlations": {
+    "Area~Production": {
+      "pearson": 0.037440754949609203,
+      "spearman": 0.905677947596051
+    },
+    "Area~Yield": {
+      "pearson": 0.0018584837778865696,
+      "spearman": 0.09941504270014534
+    },
+    "Production~Yield": {
+      "pearson": 0.5708085998815785,
+      "spearman": 0.46083716057944385
+    },
+    "Annual_Rainfall~Production": {
+      "pearson": 0.029879391233072337,
+      "spearman": -0.2156806731225564
+    },
+    "Annual_Rainfall~Yield": {
+      "pearson": 0.020760951693660094,
+      "spearman": 0.046434280024973885
+    },
+    "Fertilizer~Production": {
+      "pearson": 0.039798684563091595,
+      "spearman": 0.9054997024857222
+    },
+    "Fertilizer~Yield": {
+      "pearson": 0.002861864268230708,
+      "spearman": 0.10555089259324199
+    },
+    "Pesticide~Production": {
+      "pearson": 0.03517146048881109,
+      "spearman": 0.9013173000919266
+    },
+    "Crop_Year~Production": {
+      "pearson": 0.0033656836793772276,
+      "spearman": -0.0640870066614796
+    }
+  },
+  "correlation_matrix": {
+    "Area": {
+      "Area": 1.0,
+      "Production": 0.0374,
+      "Annual_Rainfall": -0.1061,
+      "Fertilizer": 0.9733,
+      "Pesticide": 0.9735,
+      "Yield": 0.0019
+    },
+    "Production": {
+      "Area": 0.0374,
+      "Production": 1.0,
+      "Annual_Rainfall": 0.0299,
+      "Fertilizer": 0.0398,
+      "Pesticide": 0.0352,
+      "Yield": 0.5708
+    },
+    "Annual_Rainfall": {
+      "Area": -0.1061,
+      "Production": 0.0299,
+      "Annual_Rainfall": 1.0,
+      "Fertilizer": -0.1097,
+      "Pesticide": -0.0977,
+      "Yield": 0.0208
+    },
+    "Fertilizer": {
+      "Area": 0.9733,
+      "Production": 0.0398,
+      "Annual_Rainfall": -0.1097,
+      "Fertilizer": 1.0,
+      "Pesticide": 0.955,
+      "Yield": 0.0029
+    },
+    "Pesticide": {
+      "Area": 0.9735,
+      "Production": 0.0352,
+      "Annual_Rainfall": -0.0977,
+      "Fertilizer": 0.955,
+      "Pesticide": 1.0,
+      "Yield": 0.0018
+    },
+    "Yield": {
+      "Area": 0.0019,
+      "Production": 0.5708,
+      "Annual_Rainfall": 0.0208,
+      "Fertilizer": 0.0029,
+      "Pesticide": 0.0018,
+      "Yield": 1.0
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "experiment": "with_lags_imputed__gradient_boosting",
+  "strategy": "with_lags_imputed",
+  "model": "gradient_boosting",
+  "with_lags": true,
+  "duration_s": 18.3,
+  "n_features": 8,
+  "val_mae": 13.87018714764392,
+  "val_rmse": 245.5734932472388,
+  "val_r2": 0.9405109614710679,
+  "val_median_ae": 0.49239715308832444,
+  "val_mean_error": -1.7479616180226154,
+  "val_n": 3776
+}

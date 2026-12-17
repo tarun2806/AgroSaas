@@ -1,0 +1,133 @@
+{
+  "freeze_proposal_version": "1.0-draft",
+  "status": "APPROVED_FROZEN",
+  "seed": 42,
+  "crop_yield": {
+    "dataset": "Kaggle 'Agricultural Crop Yield in Indian States Dataset' (akshatgupta7), CC BY-SA 4.0",
+    "raw_path": "dataset/crop_yield.csv",
+    "cleaned_path": "datasets/processed/crop_yield/crop_yield_cleaned.csv",
+    "cleaned_rows": 19689,
+    "target": {
+      "column": "Yield",
+      "definition": "production per unit area (tonnes/ha for field crops; units mixed for plantation crops - see report 09)",
+      "unit_status": "PARTIALLY_UNRESOLVED_mixed_conventions",
+      "noise_flags": [
+        "yield_rel_diff",
+        "is_yield_outlier",
+        "is_zero_yield"
+      ]
+    },
+    "approved_features": [
+      "Crop",
+      "State",
+      "Season",
+      "Crop_Year"
+    ],
+    "conditional_features": {
+      "Annual_Rainfall": "prior-year lags or forecast only; same-season total excluded for pre-season mode",
+      "Fertilizer/Pesticide": "prior-year lags only; same-season totals EXCLUDED (post-harvest outcomes)"
+    },
+    "excluded_features": [
+      "Production",
+      "Area",
+      "yield_calc",
+      "same-season Annual_Rainfall (pre-season mode)",
+      "same-season Fertilizer",
+      "same-season Pesticide"
+    ],
+    "crop_category_decisions": {
+      "exclude_aggregates": [
+        "Oilseeds total",
+        "Other  Rabi pulses",
+        "Other Kharif pulses",
+        "Other Summer Pulses",
+        "Other Cereals",
+        "other oilseeds"
+      ],
+      "owner_decision_pending": [
+        "Peas & beans (Pulses)",
+        "Small millets",
+        "Rapeseed &Mustard"
+      ],
+      "canonical_naming": "apply mapping at feature-engineering time; raw labels untouched"
+    },
+    "split": {
+      "mode": "A_pre_season (APPROVED)",
+      "temporal": "train 1997-2012 / val 2013-2016 / test 2017-2020 (boundaries rechecked after exclusions)",
+      "geographic_secondary": "leave-state-out GroupKFold reported separately",
+      "group_col": [
+        "State",
+        "Crop_Year"
+      ],
+      "target_encoding": "out-of-fold inside each training fold"
+    }
+  },
+  "plant_disease": {
+    "dataset": "PlantVillage mirror (Kaggle 'plantvillage dataset'), licence AMBIGUOUS - likely CC BY-NC-SA 4.0 or GPL-2 depending on mirror; original data CC BY-SA 3.0 per HF card",
+    "raw_path": "dataset/plantvillage dataset/color",
+    "canonical_variant": "color",
+    "excluded_variants": [
+      "grayscale",
+      "segmented (derived copies - avoid triple counting)"
+    ],
+    "classes": 38,
+    "valid_images": 54305,
+    "corrupt_images": 0,
+    "image_prep": {
+      "resize": "256x256 native (already uniform)",
+      "convert": "RGB at load time (1 RGBA/PNG exception)",
+      "normalization": "scale to [0,1] or ImageNet stats - decided at training",
+      "augmentation": "train-time only: hflip, small rotate/shift, color jitter - NO file duplication"
+    },
+    "duplicate_policy": {
+      "exact_md5": "21 groups x2 copies - group-constrained split, keep files",
+      "near_dup_phash": "530 groups / 1166 images (dHash<=6 AND aHash<=6) - group-constrained split",
+      "cross_class": "none found for exact; near-dup cross-class check deferred (residual risk)"
+    },
+    "class_imbalance": {
+      "ratio": 36.2,
+      "strategy": "class-weighted loss + stratified splits + augmentation; NO oversampling by duplication; NO class removal",
+      "thin_classes": [
+        "Potato___healthy (152)",
+        "Apple___Cedar_apple_rust (275)"
+      ]
+    },
+    "split": {
+      "method": "stratified 70/15/15 by class, group-constrained by dup/near-dup group_id",
+      "seed": 42,
+      "external_field_set": "RESERVED - never in train/val/test (PlantDoc or owner photos, pending acquisition)"
+    },
+    "licence_status": "NONCOMMERCIAL portfolio-only - APPROVED conditionally"
+  },
+  "reproducibility": {
+    "scripts": "scripts/*.py deterministic, seed=42",
+    "manifests_to_generate_on_approval": [
+      "datasets/metadata/splits/crop_yield_split.csv",
+      "datasets/metadata/splits/plant_disease_split.csv",
+      "datasets/metadata/splits/split_config.json"
+    ]
+  },
+  "open_owner_decisions": [],
+  "owner_decisions": {
+    "yield_mode": "A_pre_season_forecast",
+    "same_season_features": "EXCLUDED (Annual_Rainfall, Fertilizer, Pesticide totals)",
+    "lagged_features": "investigate historical lags - computed yield_lag1/rainfall_lag1/fertilizer_lag1/pesticide_lag1 per State x Crop x Season",
+    "aggregate_crops_excluded": [
+      "Oilseeds total",
+      "Other  Rabi pulses",
+      "Other Kharif pulses",
+      "Other Summer Pulses",
+      "Other Cereals",
+      "other oilseeds"
+    ],
+    "borderline_kept": [
+      "Peas & beans (Pulses)",
+      "Small millets",
+      "Rapeseed &Mustard"
+    ],
+    "borderline_limitations": "documented in report 11 - group-label crops, yield mixes sub-crops",
+    "near_duplicates": "530 groups accepted - group-constrained splitting, originals preserved",
+    "plantvillage_license": "conditional NON-COMMERCIAL portfolio use only; attribution preserved; no redistribution/commercial use until licence verified",
+    "field_validation_set": "approved - acquire/collect separately, independent of PlantVillage"
+  }
+}

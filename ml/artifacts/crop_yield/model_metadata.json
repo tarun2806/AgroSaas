@@ -1,0 +1,54 @@
+{
+  "model_name": "crop_yield_gradient_boosting",
+  "strategy": "with_lags_imputed",
+  "with_lags": true,
+  "input_features": [
+    "Crop",
+    "State",
+    "Season",
+    "Crop_Year",
+    "yield_lag1",
+    "rainfall_lag1",
+    "fertilizer_lag1",
+    "pesticide_lag1"
+  ],
+  "n_encoded_features": 94,
+  "target": "Yield",
+  "units": "quintals per hectare (source dataset)",
+  "split": {
+    "train": "1997-2012",
+    "val": "2013-2016",
+    "test": "2017-2020",
+    "final_fit": "train+val"
+  },
+  "val_metrics": {
+    "mae": 13.87018714764392,
+    "rmse": 245.5734932472388,
+    "r2": 0.9405109614710679,
+    "median_ae": 0.49239715308832444
+  },
+  "test_metrics": {
+    "mae": 8.723471922983297,
+    "rmse": 107.11200015767584,
+    "r2": 0.985016113968871,
+    "median_ae": 0.4374494007271682,
+    "mean_error": 1.0912234572325619,
+    "n": 3026
+  },
+  "fit_seconds": 28.2,
+  "seed": 42,
+  "env": {
+    "python": "3.9.6",
+    "platform": "macOS-26.7.3-x86_64-i386-64bit",
+    "machine": "x86_64",
+    "packages": {
+      "scikit-learn": "1.6.1",
+      "pandas": "2.3.3",
+      "numpy": "1.26.4",
+      "tensorflow": "2.16.2",
+      "pillow": "11.3.0",
+      "matplotlib": "3.9.4"
+    }
+  },
+  "artifact": "/Users/pc/Documents/My Projects/AgroSaas/ml/artifacts/crop_yield/yield_with_lags_imputed_gradient_boosting.joblib"
+}

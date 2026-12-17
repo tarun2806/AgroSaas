@@ -1,0 +1,14 @@
+{
+  "experiment": "with_lags_imputed__random_forest",
+  "strategy": "with_lags_imputed",
+  "model": "random_forest",
+  "with_lags": true,
+  "duration_s": 3.7,
+  "n_features": 8,
+  "val_mae": 17.20540206550249,
+  "val_rmse": 292.1770298338081,
+  "val_r2": 0.915789525685324,
+  "val_median_ae": 0.1892140513512065,
+  "val_mean_error": -1.2162269136987935,
+  "val_n": 3776
+}

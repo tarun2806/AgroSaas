@@ -1,0 +1,219 @@
+{
+  "path": "/Users/pc/Documents/My Projects/AgroSaas/datasets/raw/crop_yield/crop_yield.csv",
+  "file_size_bytes": 1620945,
+  "rows": 19689,
+  "columns": 10,
+  "column_names": [
+    "Crop",
+    "Crop_Year",
+    "Season",
+    "State",
+    "Area",
+    "Production",
+    "Annual_Rainfall",
+    "Fertilizer",
+    "Pesticide",
+    "Yield"
+  ],
+  "dtypes": {
+    "Crop": "object",
+    "Crop_Year": "int64",
+    "Season": "object",
+    "State": "object",
+    "Area": "float64",
+    "Production": "int64",
+    "Annual_Rainfall": "float64",
+    "Fertilizer": "float64",
+    "Pesticide": "float64",
+    "Yield": "float64"
+  },
+  "missing": {
+    "Crop": 0,
+    "Crop_Year": 0,
+    "Season": 0,
+    "State": 0,
+    "Area": 0,
+    "Production": 0,
+    "Annual_Rainfall": 0,
+    "Fertilizer": 0,
+    "Pesticide": 0,
+    "Yield": 0
+  },
+  "missing_pct": {
+    "Crop": 0.0,
+    "Crop_Year": 0.0,
+    "Season": 0.0,
+    "State": 0.0,
+    "Area": 0.0,
+    "Production": 0.0,
+    "Annual_Rainfall": 0.0,
+    "Fertilizer": 0.0,
+    "Pesticide": 0.0,
+    "Yield": 0.0
+  },
+  "duplicates_exact": 0,
+  "nunique": {
+    "Crop": 55,
+    "Crop_Year": 24,
+    "Season": 6,
+    "State": 30,
+    "Area": 13644,
+    "Production": 14016,
+    "Annual_Rainfall": 634,
+    "Fertilizer": 18598,
+    "Pesticide": 17405,
+    "Yield": 13551
+  },
+  "top_categories": {
+    "Crop": {
+      "Rice": 1197,
+      "Maize": 975,
+      "Moong(Green Gram)": 740,
+      "Urad": 733,
+      "Groundnut": 725,
+      "Sesamum": 685,
+      "Potato": 628,
+      "Sugarcane": 605,
+      "Wheat": 545,
+      "Rapeseed &Mustard": 528,
+      "Bajra": 524,
+      "Jowar": 513,
+      "Arhar/Tur": 508,
+      "Ragi": 498,
+      "Gram": 490
+    },
+    "Season": {
+      "Kharif     ": 8232,
+      "Rabi       ": 5742,
+      "Whole Year ": 3717,
+      "Summer     ": 1195,
+      "Autumn     ": 414,
+      "Winter     ": 389
+    },
+    "State": {
+      "Karnataka": 1432,
+      "Andhra Pradesh": 1266,
+      "West Bengal": 1094,
+      "Chhattisgarh": 915,
+      "Bihar": 896,
+      "Madhya Pradesh": 845,
+      "Uttar Pradesh": 825,
+      "Tamil Nadu": 822,
+      "Gujarat": 817,
+      "Maharashtra": 770,
+      "Uttarakhand": 764,
+      "Odisha": 760,
+      "Assam": 731,
+      "Nagaland": 689,
+      "Puducherry": 670
+    }
+  },
+  "numeric_stats": {
+    "Crop_Year": {
+      "min": 1997.0,
+      "max": 2020.0,
+      "mean": 2009.1275839301134
+    },
+    "Area": {
+      "min": 0.5,
+      "max": 50808100.0,
+      "mean": 179926.57030814158
+    },
+    "Production": {
+      "min": 0.0,
+      "max": 6326000000.0,
+      "mean": 16435941.273096653
+    },
+    "Annual_Rainfall": {
+      "min": 301.3,
+      "max": 6552.7,
+      "mean": 1437.7551766159684
+    },
+    "Fertilizer": {
+      "min": 54.17,
+      "max": 4835406877.0,
+      "mean": 24103312.448805965
+    },
+    "Pesticide": {
+      "min": 0.09,
+      "max": 15750511.0,
+      "mean": 48848.353392009245
+    },
+    "Yield": {
+      "min": 0.0,
+      "max": 21105.0,
+      "mean": 79.95400913008669
+    }
+  },
+  "year_range": [
+    1997,
+    2020
+  ],
+  "seasons": [
+    "Autumn",
+    "Kharif",
+    "Rabi",
+    "Summer",
+    "Whole Year",
+    "Winter"
+  ],
+  "n_states": 30,
+  "n_crops": 55,
+  "crops": [
+    "Arecanut",
+    "Arhar/Tur",
+    "Bajra",
+    "Banana",
+    "Barley",
+    "Black pepper",
+    "Cardamom",
+    "Cashewnut",
+    "Castor seed",
+    "Coconut ",
+    "Coriander",
+    "Cotton(lint)",
+    "Cowpea(Lobia)",
+    "Dry chillies",
+    "Garlic",
+    "Ginger",
+    "Gram",
+    "Groundnut",
+    "Guar seed",
+    "Horse-gram",
+    "Jowar",
+    "Jute",
+    "Khesari",
+    "Linseed",
+    "Maize",
+    "Masoor",
+    "Mesta",
+    "Moong(Green Gram)",
+    "Moth",
+    "Niger seed",
+    "Oilseeds total",
+    "Onion",
+    "Other  Rabi pulses",
+    "Other Cereals",
+    "Other Kharif pulses",
+    "Other Summer Pulses",
+    "Peas & beans (Pulses)",
+    "Potato",
+    "Ragi",
+    "Rapeseed &Mustard",
+    "Rice",
+    "Safflower",
+    "Sannhamp",
+    "Sesamum",
+    "Small millets",
+    "Soyabean",
+    "Sugarcane",
+    "Sunflower",
+    "Sweet potato",
+    "Tapioca",
+    "Tobacco",
+    "Turmeric",
+    "Urad",
+    "Wheat",
+    "other oilseeds"
+  ]
+}

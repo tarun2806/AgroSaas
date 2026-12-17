@@ -1,0 +1,14 @@
+{
+  "experiment": "no_lags_baseline__random_forest",
+  "strategy": "no_lags_baseline",
+  "model": "random_forest",
+  "with_lags": false,
+  "duration_s": 2.4,
+  "n_features": 4,
+  "val_mae": 21.415100820520554,
+  "val_rmse": 370.3512176123029,
+  "val_r2": 0.8646988376986048,
+  "val_median_ae": 0.2701124964934576,
+  "val_mean_error": -8.450906073745678,
+  "val_n": 3776
+}
