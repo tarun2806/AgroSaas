@@ -7,6 +7,8 @@ Endpoints (all JWT-protected):
 """
 from __future__ import annotations
 
+import csv
+import json
 import logging
 import math
 import time
@@ -15,7 +17,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import get_jwt_identity, jwt_required
+from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from prometheus_client import Counter, Histogram
 
 from ..models import db, PredictionHistory
@@ -67,6 +69,18 @@ def _err(msg, code=400):
     return jsonify({"error": msg}), code
 
 
+def _is_demo() -> bool:
+    """True when the current request carries the read-only demo claim.
+
+    Demo identities may run inference but must never persist
+    PredictionHistory or mutate any other state.
+    """
+    try:
+        return bool((get_jwt() or {}).get("demo"))
+    except RuntimeError:
+        return False
+
+
 @ml_bp.route("/crop-yield/options", methods=["GET"])
 @jwt_required()
 def yield_options():
@@ -77,6 +91,76 @@ def yield_options():
     except ModelUnavailable as e:
         logger.error("yield options failed: %s", e)
         return _err("prediction service unavailable", 503)
+
+
+@ml_bp.route("/models", methods=["GET"])
+@jwt_required()
+def model_cards():
+    """Model cards: real metrics read from packaged artifact metadata.
+
+    Powers the 'Model Performance' UI — every number comes from the
+    committed evaluation artifacts, nothing is computed or fabricated
+    at request time.
+    """
+    from ..services import ml_service as svc
+
+    cards = {}
+
+    try:
+        ymeta = (json.loads(svc.YIELD_META.read_text())
+                 if svc.YIELD_META.exists() else {})
+        ytm = svc.ARTIFACTS_DIR / "crop_yield" / "test_metrics.json"
+        cards["crop_yield"] = {
+            "model_name": ymeta.get("model_name", "crop_yield_gradient_boosting"),
+            "task": "regression",
+            "target": ymeta.get("target", "crop yield"),
+            "units": ymeta.get("units"),
+            "features": ymeta.get("input_features", []),
+            "test_metrics": (json.loads(ytm.read_text()) if ytm.exists() else None),
+            "split": ymeta.get("split"),
+            "available": svc.YIELD_BUNDLE.exists(),
+            "limitations": [
+                "State-level average yield, not a farm-level forecast.",
+                "Lagged features are imputed with indicators when absent.",
+            ],
+        }
+    except Exception as e:
+        logger.error("yield model card failed: %s", e)
+        cards["crop_yield"] = {"available": False, "error": "metadata unreadable"}
+
+    try:
+        dtm = svc.ARTIFACTS_DIR / "plant_disease" / "test_metrics.json"
+        dmeta = json.loads(dtm.read_text()) if dtm.exists() else {}
+        per_class_path = svc.ARTIFACTS_DIR / "plant_disease" / "test_per_class.csv"
+        per_class = []
+        if per_class_path.exists():
+            with open(per_class_path, newline="") as fh:
+                per_class = [
+                    {k: (float(v) if k != "class" else v)
+                     for k, v in row.items()}
+                    for row in csv.DictReader(fh)]
+        c2i = (json.loads(svc.DISEASE_CLASS_INDEX.read_text())
+               if svc.DISEASE_CLASS_INDEX.exists() else {})
+        cards["plant_disease"] = {
+            "model_name": "plant_disease_mnv3small_logreg",
+            "task": "classification",
+            "num_classes": len(c2i),
+            "backbone": "MobileNetV3Small (ImageNet, packaged offline weights)",
+            "image_size": svc.IMAGE_SIZE,
+            "test_metrics": dmeta or None,
+            "per_class": per_class,
+            "available": (svc.DISEASE_HEAD.exists()
+                          and svc.BACKBONE_WEIGHTS.exists()),
+            "limitations": [
+                "Trained on controlled PlantVillage images; real-field "
+                "accuracy is expected to be lower.",
+            ],
+        }
+    except Exception as e:
+        logger.error("disease model card failed: %s", e)
+        cards["plant_disease"] = {"available": False, "error": "metadata unreadable"}
+
+    return jsonify({"models": cards})
 
 
 @ml_bp.route("/crop-yield/predict", methods=["POST"])
@@ -169,7 +253,7 @@ def yield_predict():
     }
 
     user_id = get_jwt_identity()
-    if user_id:
+    if user_id and not _is_demo():
         try:
             db.session.add(PredictionHistory(
                 user_id=uuid.UUID(str(user_id)), prediction_type="yield",
@@ -252,14 +336,15 @@ def disease_predict():
         ],
     }
 
-    try:
-        db.session.add(PredictionHistory(
-            user_id=uuid.UUID(str(user_id)), prediction_type="disease",
-            inputs={"filename": f.filename, "size_bytes": len(data)},
-            result=cls, confidence=result["top_k"][0]["confidence"]))
-        db.session.commit()
-    except Exception as e:
-        HISTORY_FAILURES.labels(kind="disease").inc()
-        logger.warning("history write failed: %s", e)
-        db.session.rollback()
+    if not _is_demo():
+        try:
+            db.session.add(PredictionHistory(
+                user_id=uuid.UUID(str(user_id)), prediction_type="disease",
+                inputs={"filename": f.filename, "size_bytes": len(data)},
+                result=cls, confidence=result["top_k"][0]["confidence"]))
+            db.session.commit()
+        except Exception as e:
+            HISTORY_FAILURES.labels(kind="disease").inc()
+            logger.warning("history write failed: %s", e)
+            db.session.rollback()
     return jsonify(resp), 200

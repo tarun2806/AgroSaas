@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from werkzeug.security import generate_password_hash, check_password_hash
-from ..models import db, User
+from ..models import db, User, DEMO_EMAIL, DEMO_ROLE
 from ..schemas import UserSchema
 from marshmallow import ValidationError
 import time
@@ -50,6 +50,9 @@ def register():
         validated_data = user_schema.load(data)
 
         email = validated_data.email.strip().lower()
+        # The demo identity is system-owned — it can never be registered.
+        if email == DEMO_EMAIL:
+            return jsonify({"error": "this email address is reserved"}), 403
         if User.query.filter_by(email=email).first():
             return jsonify({"error": "Email already exists"}), 400
 
@@ -84,7 +87,9 @@ def login():
     password = data.get('password')
 
     user = User.query.filter_by(email=email).first()
-    if user and check_password_hash(user.password_hash, password):
+    # System-owned demo accounts cannot authenticate — they exist only to
+    # receive server-minted read-only dashboard tokens.
+    if user and user.role != DEMO_ROLE and check_password_hash(user.password_hash, password):
         access_token = create_access_token(identity=str(user.id))
         return jsonify(access_token=access_token), 200
 

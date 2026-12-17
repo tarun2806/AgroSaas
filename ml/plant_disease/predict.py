@@ -8,7 +8,7 @@ import joblib
 import numpy as np
 import tensorflow as tf
 
-from .config import ARTIFACTS, IMAGE_SIZE
+from .config import ARTIFACTS, BACKBONE_WEIGHTS, IMAGE_SIZE
 
 _BACKBONE = None
 _HEAD = None
@@ -19,7 +19,7 @@ def _load():
     global _BACKBONE, _HEAD, _I2C
     if _BACKBONE is None:
         _BACKBONE = tf.keras.applications.MobileNetV3Small(
-            weights="imagenet", include_top=False,
+            weights=str(BACKBONE_WEIGHTS), include_top=False,
             input_shape=(IMAGE_SIZE, IMAGE_SIZE, 3),
             classifier_activation=None)
         _HEAD = joblib.load(ARTIFACTS / "disease_head.joblib")

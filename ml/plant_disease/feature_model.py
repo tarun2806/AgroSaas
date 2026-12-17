@@ -21,7 +21,8 @@ import tensorflow as tf
 
 from ml.common.reproducibility import set_seed
 
-from .config import ARTIFACTS, EXPERIMENTS, IMAGE_SIZE, NUM_CLASSES, SEED
+from .config import (ARTIFACTS, BACKBONE_WEIGHTS, EXPERIMENTS, IMAGE_SIZE,
+                     NUM_CLASSES, SEED)
 from .dataset import class_index, load_split
 
 log = logging.getLogger("disease.features")
@@ -35,7 +36,7 @@ def extract_features() -> None:
     c2i = class_index(split)
 
     base = tf.keras.applications.MobileNetV3Small(
-        weights="imagenet", include_top=False,
+        weights=str(BACKBONE_WEIGHTS), include_top=False,
         input_shape=(IMAGE_SIZE, IMAGE_SIZE, 3),
         classifier_activation=None)
     gap = tf.keras.layers.GlobalAveragePooling2D()

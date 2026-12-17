@@ -1,964 +1,841 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AgroSaaS | AI-Powered Agriculture</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              agri: {
-                dark: "#0a0f0d",
-                card: "rgba(255, 255, 255, 0.05)",
-                accent: "#10b981",
-                warning: "#fbbf24",
-                danger: "#f43f5e",
-                primary: "#3b82f6",
-              },
-            },
-            fontFamily: {
-              sans: ['Inter', 'Outfit', 'sans-serif'],
-            },
-          },
-        },
-      };
-    </script>
-    <!-- Icons & Fonts -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-      body { background-color: #030705; color: #f8fafc; font-family: 'Inter', sans-serif; }
-      .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); }
-      .glass-hover:hover { background: rgba(255, 255, 255, 0.06); transform: translateY(-2px); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-      .nav-active { background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0) 100%); border-left: 4px solid #10b981; }
-      .glow-green { box-shadow: 0 0 20px rgba(16, 185, 129, 0.15); }
-      .gradient-text { background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-      .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-      .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-      .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
-      @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
-      .animate-float { animation: float 6s ease-in-out infinite; }
-    </style>
-  </head>
-  <body class="custom-scrollbar overflow-x-hidden">
-    <div class="flex h-screen overflow-hidden">
-      <!-- Sidebar -->
-      <aside class="w-72 glass flex flex-col z-50">
-        <div class="p-8">
-          <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 bg-agri-accent rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-900/40">
-              <i class="fa-solid fa-leaf text-white text-xl"></i>
-            </div>
-            <h1 class="text-2xl font-bold tracking-tight">AgroSaaS</h1>
-          </div>
-          <p class="text-slate-500 text-xs mt-2 uppercase tracking-widest font-semibold">Precision Intelligence</p>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AgroSaaS — Agricultural Intelligence Platform</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: {
+        ink: { 950:'#060b09', 900:'#0a120e', 800:'#101b15', 700:'#1a2b21' },
+        leaf: { 300:'#6ee7b7', 400:'#34d399', 500:'#10b981', 600:'#059669' },
+        sky:  { 400:'#38bdf8' },
+        warn: { 400:'#fbbf24' },
+        bad:  { 400:'#fb7185' },
+      },
+      fontFamily: { sans: ['Inter','system-ui','sans-serif'] },
+    }},
+  };
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { background:#060b09; color:#e7f0ea; font-family:'Inter',system-ui,sans-serif; }
+  .card { background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08); border-radius:1rem; }
+  .card-hover { transition:all .25s ease; }
+  .card-hover:hover { border-color:rgba(52,211,153,.35); transform:translateY(-2px); }
+  .nav-btn { display:flex; align-items:center; gap:.8rem; width:100%; padding:.7rem 1rem;
+    border-radius:.75rem; color:#9fb3a8; font-weight:500; font-size:.9rem;
+    border-left:3px solid transparent; transition:all .2s ease; text-align:left; }
+  .nav-btn:hover { color:#fff; background:rgba(255,255,255,.05); }
+  .nav-btn.active { color:#fff; background:rgba(16,185,129,.12); border-left-color:#10b981; }
+  .nav-btn i { width:1.1rem; text-align:center; }
+  .mono { font-family:'JetBrains Mono',monospace; }
+  .badge { display:inline-flex; align-items:center; gap:.35rem; padding:.2rem .6rem;
+    border-radius:999px; font-size:.72rem; font-weight:600; letter-spacing:.02em; }
+  .b-info { background:rgba(56,189,248,.12); color:#7dd3fc; border:1px solid rgba(56,189,248,.3); }
+  .b-low  { background:rgba(52,211,153,.12); color:#6ee7b7; border:1px solid rgba(52,211,153,.3); }
+  .b-med  { background:rgba(251,191,36,.12); color:#fcd34d; border:1px solid rgba(251,191,36,.3); }
+  .b-high { background:rgba(251,113,133,.12); color:#fda4af; border:1px solid rgba(251,113,133,.3); }
+  .field label { display:block; font-size:.75rem; font-weight:600; color:#8fa89a;
+    text-transform:uppercase; letter-spacing:.06em; margin-bottom:.35rem; }
+  .field input, .field select, .field textarea {
+    width:100%; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);
+    border-radius:.65rem; padding:.6rem .8rem; color:#e7f0ea; font-size:.9rem; outline:none;
+    transition:border-color .2s; }
+  .field input:focus, .field select:focus { border-color:#10b981; }
+  .field .hint { font-size:.72rem; color:#7d9484; margin-top:.3rem; line-height:1.4; }
+  .btn { display:inline-flex; align-items:center; gap:.5rem; padding:.6rem 1.2rem;
+    border-radius:.7rem; font-weight:600; font-size:.85rem; cursor:pointer;
+    transition:all .2s ease; border:1px solid transparent; }
+  .btn-primary { background:#10b981; color:#04110b; }
+  .btn-primary:hover { background:#34d399; }
+  .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-ghost { background:rgba(255,255,255,.05); color:#cfe0d5; border-color:rgba(255,255,255,.1); }
+  .btn-ghost:hover { background:rgba(255,255,255,.1); }
+  .btn-danger { background:rgba(251,113,133,.12); color:#fda4af; border-color:rgba(251,113,133,.3); }
+  .view { display:none; }
+  .view.active { display:block; }
+  .metric-num { font-size:1.9rem; font-weight:800; letter-spacing:-.02em; }
+  .metric-lbl { font-size:.72rem; color:#8fa89a; text-transform:uppercase; letter-spacing:.08em; }
+  .limitation { display:flex; gap:.5rem; font-size:.8rem; color:#fcd34d; }
+  .limitation i { margin-top:.15rem; }
+  .dropzone { border:2px dashed rgba(255,255,255,.15); border-radius:1rem;
+    padding:2.5rem 1rem; text-align:center; cursor:pointer; transition:all .2s; }
+  .dropzone:hover, .dropzone.drag { border-color:#10b981; background:rgba(16,185,129,.05); }
+  .scroll-x { overflow-x:auto; }
+  .prose-note { font-size:.85rem; color:#a9bfb2; line-height:1.6; }
+  .topbar { position:sticky; top:0; z-index:40; backdrop-filter:blur(12px);
+    background:rgba(6,11,9,.8); border-bottom:1px solid rgba(255,255,255,.07); }
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.12); border-radius:8px; }
+  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.35} }
+  .live-dot { width:8px;height:8px;border-radius:50%;background:#34d399;display:inline-block;
+    animation:pulse-dot 2s infinite; }
+  @media (max-width:1023px){ aside{display:none} }
+</style>
+</head>
+<body>
+
+<div class="flex min-h-screen">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="w-72 shrink-0 border-r border-white/5 bg-ink-900/60 backdrop-blur flex flex-col sticky top-0 h-screen">
+    <div class="px-6 pt-7 pb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-leaf-500 flex items-center justify-center shadow-lg shadow-emerald-900/50">
+          <i class="fa-solid fa-leaf text-ink-950 text-lg"></i>
         </div>
-
-        <nav class="flex-1 px-4 space-y-2">
-          <button onclick="showView('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center space-x-4 px-6 py-4 rounded-2xl text-slate-400 hover:text-white transition-all group">
-            <i class="fa-solid fa-grid-2 text-lg group-hover:text-agri-accent"></i>
-            <span class="font-medium">Overview</span>
-          </button>
-          <button onclick="showView('yield')" id="nav-yield" class="nav-item w-full flex items-center space-x-4 px-6 py-4 rounded-2xl text-slate-400 hover:text-white transition-all group">
-            <i class="fa-solid fa-chart-line text-lg group-hover:text-agri-accent"></i>
-            <span class="font-medium">Yield Prediction</span>
-          </button>
-          <button onclick="showView('pest')" id="nav-pest" class="nav-item w-full flex items-center space-x-4 px-6 py-4 rounded-2xl text-slate-400 hover:text-white transition-all group">
-            <i class="fa-solid fa-shield-virus text-lg group-hover:text-agri-accent"></i>
-            <span class="font-medium">Disease Detection</span>
-          </button>
-          <button onclick="showView('farms')" id="nav-farms" class="nav-item w-full flex items-center space-x-4 px-6 py-4 rounded-2xl text-slate-400 hover:text-white transition-all group">
-            <i class="fa-solid fa-tractor text-lg group-hover:text-agri-accent"></i>
-            <span class="font-medium">My Farms</span>
-          </button>
-          <button onclick="showView('history')" id="nav-history" class="nav-item w-full flex items-center space-x-4 px-6 py-4 rounded-2xl text-slate-400 hover:text-white transition-all group">
-            <i class="fa-solid fa-clock-rotate-left text-lg group-hover:text-agri-accent"></i>
-            <span class="font-medium">Prediction History</span>
-          </button>
-          <button onclick="showView('sensors')" id="nav-sensors" class="nav-item w-full flex items-center space-x-4 px-6 py-4 rounded-2xl text-slate-400 hover:text-white transition-all group">
-            <i class="fa-solid fa-microchip text-lg group-hover:text-agri-accent"></i>
-            <span class="font-medium">Smart Sensors</span>
-          </button>
-        </nav>
-
-        <div class="p-6 space-y-3">
-          <div class="glass p-4 rounded-2xl flex items-center space-x-4">
-            <div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden">
-               <img id="userAvatar" src="" alt="User" />
-            </div>
-            <div class="min-w-0">
-              <p id="userName" class="text-sm font-bold truncate">…</p>
-              <p id="userLocation" class="text-xs text-slate-500 truncate">…</p>
-            </div>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="changePassword()" class="flex-1 glass py-2 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white hover:bg-white/10 transition">Password</button>
-            <button onclick="logout()" class="flex-1 glass py-2 rounded-xl text-[10px] font-black uppercase tracking-widest text-red-400/80 hover:text-red-300 hover:bg-red-500/10 transition">Logout</button>
-          </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight">AgroSaaS</h1>
+          <p class="text-[10px] uppercase tracking-[0.2em] text-slate-500 font-semibold">AI/ML Platform</p>
         </div>
-      </aside>
-
-      <!-- Main Content -->
-      <main class="flex-1 relative overflow-y-auto custom-scrollbar">
-        <!-- Background Glows -->
-        <div class="fixed top-[-10%] left-[20%] w-[500px] h-[500px] bg-emerald-600/10 rounded-full blur-[120px] pointer-events-none"></div>
-        <div class="fixed bottom-[-10%] right-[0%] w-[400px] h-[400px] bg-blue-600/10 rounded-full blur-[120px] pointer-events-none"></div>
-
-        <!-- Header -->
-        <header class="sticky top-0 h-20 px-10 flex items-center justify-between z-40 glass backdrop-blur-md">
-          <h2 id="viewTitle" class="text-xl font-bold">Dashboard</h2>
-          <div class="flex items-center space-x-6">
-            <div class="hidden md:flex items-center space-x-2 bg-white/5 py-1.5 px-4 rounded-full border border-white/10">
-              <i class="fa-solid fa-cloud-sun text-agri-warning"></i>
-              <span id="weatherBadge" class="text-sm font-medium">Weather…</span>
-            </div>
-            <button class="relative w-10 h-10 rounded-full glass flex items-center justify-center hover:bg-white/10 transition">
-              <i class="fa-solid fa-bell text-slate-400"></i>
-              <span class="absolute top-2 right-2 w-2 h-2 bg-agri-danger rounded-full border border-agri-dark"></span>
-            </button>
-          </div>
-        </header>
-
-        <div class="p-10 max-w-7xl mx-auto space-y-10">
-          <!-- Overview View -->
-          <div id="dashboardView" class="view-item space-y-10">
-            <!-- Stats — all values come from live APIs; honest empty states -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div class="glass p-6 rounded-3xl glass-hover glow-green">
-                <div class="flex items-center justify-between mb-4">
-                  <p class="text-slate-400 text-sm font-medium">Total Farms</p>
-                  <div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-agri-accent">
-                    <i class="fa-solid fa-tractor"></i>
-                  </div>
-                </div>
-                <h3 id="statFarms" class="text-3xl font-bold">—</h3>
-                <p class="text-slate-500 text-xs mt-2">Registered farm locations</p>
-              </div>
-              <div class="glass p-6 rounded-3xl glass-hover">
-                <div class="flex items-center justify-between mb-4">
-                  <p class="text-slate-400 text-sm font-medium">Active Crops</p>
-                  <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400">
-                    <i class="fa-solid fa-wheat-awn"></i>
-                  </div>
-                </div>
-                <h3 id="statCrops" class="text-3xl font-bold">—</h3>
-                <p class="text-slate-500 text-xs mt-2">Crop records across farms</p>
-              </div>
-              <div class="glass p-6 rounded-3xl glass-hover">
-                <div class="flex items-center justify-between mb-4">
-                  <p class="text-slate-400 text-sm font-medium">Latest Yield Prediction</p>
-                  <div class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400">
-                    <i class="fa-solid fa-chart-line"></i>
-                  </div>
-                </div>
-                <h3 id="statYield" class="text-3xl font-bold">—</h3>
-                <p id="statYieldSub" class="text-slate-500 text-xs mt-2">No predictions yet</p>
-              </div>
-              <div class="glass p-6 rounded-3xl glass-hover">
-                <div class="flex items-center justify-between mb-4">
-                  <p class="text-slate-400 text-sm font-medium">Disease Detections</p>
-                  <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-agri-warning">
-                    <i class="fa-solid fa-shield-virus"></i>
-                  </div>
-                </div>
-                <h3 id="statDisease" class="text-3xl font-bold">—</h3>
-                <p id="statDiseaseSub" class="text-slate-500 text-xs mt-2">Leaf scans recorded</p>
-              </div>
-            </div>
-            <!-- Progress Section -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div class="lg:col-span-2 glass p-8 rounded-[40px] h-[350px]">
-                 <h3 class="text-xl font-bold mb-6">Yield Prediction History</h3>
-                 <canvas id="mainChart"></canvas>
-                 <p id="chartEmpty" class="hidden text-sm text-slate-500 text-center pt-24">No yield predictions yet — run one from the Yield Prediction tab.</p>
-              </div>
-              <div class="glass p-8 rounded-[40px]">
-                 <h3 class="text-xl font-bold mb-6">Weather &amp; Insights</h3>
-                 <p id="insightsText" class="text-sm text-slate-400 leading-relaxed">Loading weather…</p>
-                 <div id="recoList" class="mt-6 space-y-3"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Yield View -->
-          <div id="yieldView" class="view-item hidden p-6">
-            <div class="max-w-4xl glass p-10 rounded-[50px] shadow-2xl mx-auto border-emerald-500/20">
-              <div class="text-center mb-10">
-                <span class="bg-agri-accent/20 text-agri-accent px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-4 inline-block">Predictor Engine v2.1</span>
-                <h3 class="text-4xl font-bold gradient-text text-white">Advanced Yield Forecast</h3>
-                <p class="text-slate-500 mt-2">Select your region and crop for AI-driven analytics.</p>
-              </div>
-              <form id="yieldForm" class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <!-- State Selection -->
-                <div class="space-y-3">
-                  <label class="text-xs font-bold text-slate-400 uppercase ml-2">State</label>
-                  <select id="stateSelect" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm custom-scrollbar bg-black/40">
-                    <option value="">Select State</option>
-                  </select>
-                </div>
-                <!-- District Selection -->
-                <div class="space-y-3">
-                  <label class="text-xs font-bold text-slate-400 uppercase ml-2">District</label>
-                  <select id="districtSelect" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm custom-scrollbar bg-black/40" disabled>
-                    <option value="">Select State First</option>
-                  </select>
-                </div>
-                <!-- Crop Category Selection -->
-                <div class="space-y-3">
-                  <label class="text-xs font-bold text-slate-400 uppercase ml-2">Season</label>
-                  <select id="cropTypeSelect" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm bg-black/40">
-                    <option value="">Select Season</option>
-                  </select>
-                </div>
-                <!-- Crop Variety Selection -->
-                <div class="space-y-3">
-                  <label class="text-xs font-bold text-slate-400 uppercase ml-2">Crop Variety</label>
-                  <select id="cropSelect" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm custom-scrollbar bg-black/40" disabled>
-                    <option value="">Select Variety</option>
-                  </select>
-                </div>
-                <div class="space-y-3">
-                   <label class="text-xs font-bold text-slate-400 uppercase ml-2">Total Area (Acres)</label>
-                   <input type="number" placeholder="5.0" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm bg-black/40 border-none" />
-                </div>
-                <div class="space-y-3">
-                   <label class="text-xs font-bold text-slate-400 uppercase ml-2">Crop Year</label>
-                   <input type="number" id="cropYearInput" placeholder="2025" min="1990" max="2030" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm bg-black/40 border-none" />
-                </div>
-                <div class="space-y-3">
-                   <label class="text-xs font-bold text-slate-400 uppercase ml-2">Last Year Yield (lag feature)</label>
-                   <input type="number" id="yieldLagInput" step="0.01" placeholder="4.2" class="w-full glass p-4 rounded-2xl focus:outline-agri-accent text-sm bg-black/40 border-none" />
-                </div>
-                <button type="button" onclick="handlePredict()" id="predictBtn" class="md:col-span-2 w-full mt-6 py-6 rounded-3xl bg-agri-accent text-agri-dark font-black text-lg shadow-xl shadow-emerald-500/20 hover:scale-[1.01] transition-all">
-                  GENERATE FORECAST <i class="fa-solid fa-bolt ml-2"></i>
-                </button>
-              </form>
-              <div id="yieldResult" class="hidden mt-8 glass p-8 rounded-[30px] border-emerald-500/20">
-                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Model Output</span>
-                    <span id="yieldModelTag" class="text-[10px] font-bold text-slate-500"></span>
-                 </div>
-                 <h4 id="yieldValue" class="text-4xl font-black text-white"></h4>
-                 <p id="yieldMeta" class="text-xs text-slate-500 mt-1"></p>
-                 <p id="yieldNotes" class="text-xs text-slate-400 mt-3 leading-relaxed"></p>
-              </div>
-              <p id="yieldError" class="hidden mt-6 text-sm text-red-400 font-medium"></p>
-            </div>
-          </div>
-
-          <!-- Pest View -->
-          <div id="pestView" class="view-item hidden space-y-10">
-             <div class="max-w-4xl mx-auto flex flex-col items-center">
-                <div id="dropZone" class="w-full glass border-2 border-dashed border-emerald-500/30 rounded-[60px] p-20 flex flex-col items-center justify-center transition-all hover:bg-emerald-500/5 cursor-pointer">
-                   <div class="w-24 h-24 bg-agri-accent/10 rounded-full flex items-center justify-center mb-6">
-                      <i class="fa-solid fa-camera-viewfinder text-4xl text-agri-accent"></i>
-                   </div>
-                   <h3 class="text-3xl font-bold mb-2">Diagnostic Scan</h3>
-                   <p class="text-slate-500">Capture or upload leaf photo for automated diagnosis</p>
-                   <input type="file" id="pestFile" class="hidden" accept="image/*" />
-                   <button onclick="document.getElementById('pestFile').click()" class="mt-8 px-8 py-3 bg-agri-accent text-agri-dark font-bold rounded-full">OPEN CAMERA / UPLOAD</button>
-                </div>
-
-                <div id="pestResult" class="hidden w-full mt-10 glass p-10 rounded-[50px] animate-float relative overflow-hidden bg-white/5">
-                   <div class="flex flex-col md:flex-row gap-10 items-start">
-                      <div class="w-full md:w-1/3 aspect-square rounded-[40px] bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden">
-                         <img id="previewImg" class="w-full h-full object-cover" src="" />
-                      </div>
-                      <div class="flex-1 space-y-6">
-                         <div>
-                            <span id="threatBadge" class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-2 inline-block"></span>
-                            <h4 id="pestName" class="text-4xl font-black">Analyzing...</h4>
-                            <p id="pestConfidence" class="text-slate-500 font-medium"></p>
-                         </div>
-                         <div class="glass p-6 rounded-3xl bg-agri-accent/5 border-agri-accent/20">
-                            <h5 class="text-agri-accent font-bold mb-2 uppercase text-xs tracking-tighter">Diagnostic Intelligence</h5>
-                            <p id="pestTreatment" class="text-sm leading-relaxed text-slate-300"></p>
-                         </div>
-                         <button onclick="resetPest()" class="px-6 py-3 glass rounded-2xl text-sm font-bold hover:bg-white/10 transition">Run Another Diagnostic</button>
-                      </div>
-                   </div>
-                </div>
-             </div>
-          </div>
-
-          <!-- Farms View -->
-          <div id="farmsView" class="view-item hidden space-y-8">
-             <div class="glass p-8 rounded-[40px]">
-                <h3 class="text-xl font-bold mb-6">Add a Farm</h3>
-                <form id="farmForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                   <input id="farmName" required maxlength="100" placeholder="Farm name *" class="glass p-4 rounded-2xl text-sm bg-black/40 border-none" />
-                   <input id="farmLocation" maxlength="200" placeholder="Location (e.g. Bengaluru)" class="glass p-4 rounded-2xl text-sm bg-black/40 border-none" />
-                   <input id="farmArea" type="number" step="0.01" min="0" placeholder="Total area" class="glass p-4 rounded-2xl text-sm bg-black/40 border-none" />
-                   <input id="farmSoil" maxlength="50" placeholder="Soil type (e.g. loamy)" class="glass p-4 rounded-2xl text-sm bg-black/40 border-none" />
-                   <input id="farmLat" type="number" step="0.0001" placeholder="Latitude (optional)" class="glass p-4 rounded-2xl text-sm bg-black/40 border-none" />
-                   <input id="farmLon" type="number" step="0.0001" placeholder="Longitude (optional)" class="glass p-4 rounded-2xl text-sm bg-black/40 border-none" />
-                   <button type="submit" class="md:col-span-3 py-4 rounded-2xl bg-agri-accent text-agri-dark font-black uppercase tracking-widest text-sm hover:scale-[1.01] transition">Register Farm</button>
-                </form>
-                <p id="farmError" class="hidden mt-4 text-sm text-red-400"></p>
-             </div>
-             <div id="farmList" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
-          </div>
-
-          <!-- History View -->
-          <div id="historyView" class="view-item hidden">
-             <div class="glass p-8 rounded-[40px]">
-                <h3 class="text-xl font-bold mb-6">Prediction History</h3>
-                <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                   <thead>
-                     <tr class="text-left text-slate-500 text-[10px] uppercase tracking-widest border-b border-white/10">
-                       <th class="pb-3 pr-4">Date</th><th class="pb-3 pr-4">Type</th>
-                       <th class="pb-3 pr-4">Result</th><th class="pb-3 pr-4">Confidence</th>
-                       <th class="pb-3">Inputs</th>
-                     </tr>
-                   </thead>
-                   <tbody id="historyRows"></tbody>
-                </table>
-                </div>
-                <p id="historyEmpty" class="hidden text-sm text-slate-500 text-center py-10">No predictions yet — use Yield Prediction or Disease Detection to generate your first record.</p>
-             </div>
-          </div>
-
-          <!-- Sensors View -->
-          <div id="sensorsView" class="view-item hidden space-y-10">
-             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Main Sensor Node -->
-                <div class="glass p-8 rounded-[40px] border-l-8 border-agri-accent flex flex-col justify-between h-[280px] bg-gradient-to-br from-emerald-500/5 to-transparent">
-                   <div>
-                      <div class="flex items-center justify-between mb-2">
-                         <h4 class="font-bold flex items-center"><i class="fa-solid fa-tower-broadcast mr-3 text-agri-accent"></i><span id="nodeName">No sensor selected</span></h4>
-                         <div id="nodeStatus" class="flex items-center space-x-2 bg-agri-accent/10 px-3 py-1 rounded-full border border-agri-accent/20">
-                            <span id="nodeStatusDot" class="w-1.5 h-1.5 bg-slate-500 rounded-full"></span>
-                            <span id="nodeStatusText" class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Offline</span>
-                         </div>
-                      </div>
-                      <p id="nodeSubtitle" class="text-[10px] text-slate-500 uppercase font-black">Connect a sensor to begin</p>
-                   </div>
-                   
-                   <div class="grid grid-cols-2 gap-4">
-                      <div class="glass p-3 rounded-2xl bg-black/20">
-                         <p class="text-[9px] text-slate-500 font-bold uppercase mb-1">Moisture</p>
-                         <h5 id="sim-moist" class="text-xl font-bold">--</h5>
-                      </div>
-                      <div class="glass p-3 rounded-2xl bg-black/20">
-                         <p class="text-[9px] text-slate-500 font-bold uppercase mb-1">Soil pH</p>
-                         <h5 id="sim-ph" class="text-xl font-bold">--</h5>
-                      </div>
-                      <div class="glass p-3 rounded-2xl bg-black/20 col-span-2">
-                         <p class="text-[9px] text-slate-500 font-bold uppercase mb-1">Last Reading</p>
-                         <h5 id="nodeLastSeen" class="text-sm font-bold">No data received</h5>
-                      </div>
-                   </div>
-
-                   <button onclick="refreshSensors()" id="simBtn" class="w-full py-3 glass rounded-2xl text-[10px] font-black uppercase tracking-widest text-emerald-400 hover:bg-emerald-500/10 active:scale-95 transition">
-                      <i class="fa-solid fa-rotate mr-2"></i> Refresh Live Data
-                   </button>
-                </div>
-                
-                <!-- Satellite Insight -->
-                <div class="glass p-8 rounded-[40px] flex flex-col justify-between h-[280px]">
-                   <h4 class="font-bold"><i class="fa-solid fa-satellite mr-3 text-blue-400"></i>Cloud Coverage</h4>
-                   <div class="w-full bg-white/5 h-20 rounded-2xl overflow-hidden relative">
-                       <div class="absolute inset-x-0 bottom-0 bg-blue-500/20 h-1/2"></div>
-                       <i class="fa-solid fa-clouds text-4xl absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-slate-400 opacity-20"></i>
-                   </div>
-                   <p id="sensorSummary" class="text-[10px] text-slate-500 leading-relaxed font-medium">Loading sensor network status…</p>
-                </div>
-             </div>
-          </div>
-        </div>
-      </main>
+      </div>
     </div>
 
-    <!-- Data & Logic -->
-    <script>
-      const STATES_DISTRICTS = {
-        "Andhra Pradesh": ["Anantapur", "Chittoor", "East Godavari", "Guntur", "Krishna", "Kurnool", "Prakasam", "Srikakulam", "Visakhapatnam", "Vizianagaram", "West Godavari", "Y.S.R. Kadapa"],
-        "Bihar": ["Araria", "Arwal", "Aurangabad", "Banka", "Begusarai", "Bhagalpur", "Bhojpur", "Buxar", "Darbhanga", "Gaya", "Gopalganj", "Jamui", "Jehanabad", "Kaimur", "Katihar", "Khagaria", "Kishanganj", "Lakhisarai", "Madhepura", "Madhubani", "Munger", "Muzaffarpur", "Nalanda", "Nawada", "Pashchim Champaran", "Patna", "Purbi Champaran", "Purnia", "Rohtas", "Saharsa", "Samastipur", "Saran", "Sheikhpura", "Sheohar", "Sitamarhi", "Siwan", "Supaul", "Vaishali"],
-        "Gujarat": ["Ahmedabad", "Amreli", "Anand", "Aravalli", "Banaskantha", "Bharuch", "Bhavnagar", "Botad", "Chhota Udepur", "Dahod", "Dang", "Devbhumi Dwarka", "Gandhinagar", "Gir Somnath", "Jamnagar", "Junagadh", "Kheda", "Kutch", "Mahisagar", "Mehsana", "Morbi", "Narmada", "Navsari", "Panchmahal", "Patan", "Porbandar", "Rajkot", "Sabarkantha", "Surat", "Surendranagar", "Tapi", "Vadodara", "Valsad"],
-        "Haryana": ["Ambala", "Bhiwani", "Charkhi Dadri", "Faridabad", "Fatehabad", "Gurugram", "Hisar", "Jhajjar", "Jind", "Kaithal", "Karnal", "Kurukshetra", "Mahendragarh", "Nuh", "Palwal", "Panchkula", "Panipat", "Rewari", "Rohtak", "Sirsa", "Sonipat", "Yamunanagar"],
-        "Karnataka": ["Bagalkot", "Ballari", "Belagavi", "Bengaluru Rural", "Bengaluru Urban", "Bidar", "Chamarajanagar", "Chikkaballapur", "Chikkamagaluru", "Chitradurga", "Dakshina Kannada", "Davanagere", "Dharwad", "Gadag", "Hassan", "Haveri", "Kalaburagi", "Kodagu", "Kolar", "Koppal", "Mandya", "Mysuru", "Raichur", "Ramanagara", "Shivamogga", "Tumakuru", "Udupi", "Uttara Kannada", "Vijayapura", "Yadgir"],
-        "Kerala": ["Alappuzha", "Ernakulam", "Idukki", "Kannur", "Kasaragod", "Kollam", "Kottayam", "Kozhikode", "Malappuram", "Palakkad", "Pathanamthitta", "Thiruvananthapuram", "Thrissur", "Wayanad"],
-        "Madhya Pradesh": ["Agar Malwa", "Alirajpur", "Anuppur", "Ashoknagar", "Balaghat", "Barwani", "Betul", "Bhind", "Bhopal", "Burhanpur", "Chhatarpur", "Chhindwara", "Damoh", "Datia", "Dewas", "Dhar", "Dindori", "Guna", "Gwalior", "Harda", "Hoshangabad", "Indore", "Jabalpur", "Jhabua", "Katni", "Khandwa", "Khargone", "Mandla", "Mandsaur", "Morena", "Narsinghpur", "Neemuch", "Panna", "Raisen", "Rajgarh", "Ratlam", "Rewa", "Sagar", "Satna", "Sehore", "Seoni", "Shahdol", "Shajapur", "Sheopur", "Shivpuri", "Sidhi", "Singrauli", "Tikamgarh", "Ujjain", "Umaria", "Vidisha"],
-        "Maharashtra": ["Ahmednagar", "Akola", "Amravati", "Aurangabad", "Beed", "Bhandara", "Buldhana", "Chandrapur", "Dhule", "Gadchiroli", "Gondia", "Hingoli", "Jalgaon", "Jalna", "Kolhapur", "Latur", "Mumbai City", "Mumbai Suburban", "Nagpur", "Nanded", "Nandurbar", "Nashik", "Osmanabad", "Palghar", "Parbhani", "Pune", "Raigad", "Ratnagiri", "Sangli", "Satara", "Sindhudurg", "Solapur", "Thane", "Wardha", "Washim", "Yavatmal"],
-        "Punjab": ["Amritsar", "Barnala", "Bathinda", "Faridkot", "Fatehgarh Sahib", "Fazilka", "Firozpur", "Gurdaspur", "Hoshiarpur", "Jalandhar", "Kapurthala", "Ludhiana", "Mansa", "Moga", "Muktsar", "Pathankot", "Patiala", "Rupnagar", "Sangrur", "S.A.S. Nagar", "S.B.S. Nagar", "Tarn Taran"],
-        "Rajasthan": ["Ajmer", "Alwar", "Banswara", "Baran", "Barmer", "Bharatpur", "Bhilwara", "Bikaner", "Bundi", "Chittorgarh", "Churu", "Dausa", "Dholpur", "Dungarpur", "Hanumangarh", "Jaipur", "Jaisalmer", "Jalore", "Jhalawar", "Jhunjhunu", "Jodhpur", "Karauli", "Kota", "Nagaur", "Pali", "Pratapgarh", "Rajsamand", "Sawai Madhopur", "Sikar", "Sirohi", "Sri Ganganagar", "Tonk", "Udaipur"],
-        "Tamil Nadu": ["Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", "Dindigul", "Erode", "Kallakurichi", "Kanchipuram", "Kanyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai", "Nagapattinam", "Namakkal", "Nilgiris", "Perambalur", "Pudukkottai", "Ramanathapuram", "Ranipet", "Salem", "Sivaganga", "Tenkasi", "Thanjavur", "Theni", "Thoothukudi", "Tiruchirappalli", "Tirunelveli", "Tirupathur", "Tiruppur", "Tiruvallur", "Tiruvannamalai", "Tiruvarur", "Vellore", "Viluppuram", "Virudhunagar"],
-        "Telangana": ["Adilabad", "Bhadradri Kothagudem", "Hyderabad", "Jagtial", "Jangaon", "Jayashankar Bhupalpally", "Jogulamba Gadwal", "Kamareddy", "Karimnagar", "Khammam", "Kumuram Bheem", "Mahabubabad", "Mahabubnagar", "Mancherial", "Medak", "Medchal-Malkajgiri", "Mulugu", "Nagarkurnool", "Nalgonda", "Narayanpet", "Nirmal", "Nizamabad", "Peddapalli", "Rajanna Sircilla", "Rangareddy", "Sangareddy", "Siddipet", "Suryapet", "Vikarabad", "Wanaparthy", "Warangal Rural", "Warangal Urban", "Yadadri Buvangiri"],
-        "Uttar Pradesh": ["Agra", "Aligarh", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Ayodhya", "Azamgarh", "Baghpat", "Bahraich", "Ballia", "Balrampur", "Banda", "Barabanki", "Bareilly", "Basti", "Bhadohi", "Bijnor", "Budaun", "Bulandshahr", "Chandauli", "Chitrakoot", "Deoria", "Etah", "Etawah", "Farrukhabad", "Fatehpur", "Firozabad", "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda", "Gorakhpur", "Hamirpur", "Hapur", "Hardoi", "Hathras", "Jalaun", "Jaunpur", "Jhansi", "Kannauj", "Kanpur Dehat", "Kanpur Nagar", "Kasganj", "Kaushambi", "Kheri", "Kushinagar", "Lalitpur", "Lucknow", "Maharajganj", "Mahoba", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur", "Moradabad", "Muzaffarnagar", "Pilibhit", "Pratapgarh", "Prayagraj", "Rae Bareli", "Rampur", "Saharanpur", "Sambhal", "Sant Kabir Nagar", "Shahjahanpur", "Shamli", "Shravasti", "Siddharthnagar", "Sitapur", "Sonbhadra", "Sultanpur", "Unnao", "Varanasi"],
-        "West Bengal": ["Alipurduar", "Bankura", "Birbhum", "Cooch Behar", "Dakshin Dinajpur", "Darjeeling", "Hooghly", "Howrah", "Jalpaiguri", "Jhargram", "Kalimpong", "Kolkata", "Malda", "Murshidabad", "Nadia", "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"]
-      };
+    <nav class="flex-1 px-3 space-y-1 overflow-y-auto">
+      <p class="px-3 pt-2 pb-1 text-[10px] uppercase tracking-[0.18em] text-slate-600 font-bold">Predict</p>
+      <button class="nav-btn active" data-view="overview" onclick="showView('overview')"><i class="fa-solid fa-compass"></i>Overview</button>
+      <button class="nav-btn" data-view="yield" onclick="showView('yield')"><i class="fa-solid fa-chart-line"></i>Yield Prediction</button>
+      <button class="nav-btn" data-view="disease" onclick="showView('disease')"><i class="fa-solid fa-bacterium"></i>Disease Detection</button>
+      <p class="px-3 pt-4 pb-1 text-[10px] uppercase tracking-[0.18em] text-slate-600 font-bold">Analyze</p>
+      <button class="nav-btn" data-view="models" onclick="showView('models')"><i class="fa-solid fa-brain"></i>Model Performance</button>
+      <button class="nav-btn" data-view="weather" onclick="showView('weather')"><i class="fa-solid fa-cloud-sun"></i>Weather Intelligence</button>
+      <button class="nav-btn" data-view="recs" onclick="showView('recs')"><i class="fa-solid fa-list-check"></i>Recommendations</button>
+      <p class="px-3 pt-4 pb-1 text-[10px] uppercase tracking-[0.18em] text-slate-600 font-bold">Data</p>
+      <button class="nav-btn" data-view="field" onclick="showView('field')"><i class="fa-solid fa-tractor"></i>Farms &amp; Sensors</button>
+      <button class="nav-btn" data-view="history" onclick="showView('history')"><i class="fa-solid fa-clock-rotate-left"></i>Prediction History</button>
+    </nav>
 
-      const CROPS = {};
+    <div class="p-4 border-t border-white/5">
+      <div class="card p-3 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-ink-700 border border-white/10 flex items-center justify-center">
+          <i class="fa-solid fa-seedling text-leaf-400"></i>
+        </div>
+        <div class="min-w-0">
+          <p id="userName" class="text-sm font-bold truncate">Demo session</p>
+          <p class="text-[11px] text-slate-500 truncate">Shared demo data · read-only</p>
+        </div>
+      </div>
+      <p class="mt-3 text-[10px] text-slate-600 leading-relaxed px-1">
+        Demonstration instance — all predictions are served by the real
+        trained models. Data is shared, not private.
+      </p>
+    </div>
+  </aside>
 
-      function authToken() { return localStorage.getItem('agro_token'); }
-      function authHeaders(json) {
-        const h = { 'Authorization': 'Bearer ' + authToken() };
-        if (json) h['Content-Type'] = 'application/json';
-        return h;
-      }
-      function requireAuth() {
-        if (!authToken()) { location.href = '/login'; return false; }
-        return true;
-      }
-      async function apiFetch(url, opts) {
-        const r = await fetch(url, opts);
-        if (r.status === 401) { localStorage.removeItem('agro_token'); location.href = '/login'; throw new Error('session expired'); }
-        return r;
-      }
+  <!-- ============ MAIN ============ -->
+  <main class="flex-1 min-w-0">
+    <header class="topbar px-6 lg:px-10 h-16 flex items-center justify-between">
+      <div>
+        <h2 id="viewTitle" class="text-lg font-bold">Overview</h2>
+        <p id="viewSub" class="text-xs text-slate-500">Agricultural intelligence, explained.</p>
+      </div>
+      <div id="sessionBanner" class="hidden items-center gap-2 badge b-high">
+        <i class="fa-solid fa-triangle-exclamation"></i> Demo session unavailable — data may not load
+      </div>
+      <div id="demoBadge" class="hidden items-center gap-2 badge b-info">
+        <i class="fa-solid fa-eye"></i> Read-only demo
+      </div>
+    </header>
 
-      // Populate Dropdowns from the model's supported values
-      async function initDropdowns() {
-        const stateSel = document.getElementById('stateSelect');
-        const districtSel = document.getElementById('districtSelect');
-        const cropTypeSel = document.getElementById('cropTypeSelect');
-        const cropSel = document.getElementById('cropSelect');
+    <div class="px-6 lg:px-10 py-8 max-w-6xl mx-auto space-y-8">
 
-        try {
-          const resp = await apiFetch('/api/ml/crop-yield/options', { headers: authHeaders() });
-          if (!resp.ok) throw new Error('options unavailable');
-          const { supported } = await resp.json();
+      <!-- ================= OVERVIEW ================= -->
+      <section id="view-overview" class="view active space-y-8">
+        <div class="card p-8 lg:p-10 relative overflow-hidden">
+          <div class="absolute -top-20 -right-20 w-72 h-72 bg-leaf-500/10 rounded-full blur-3xl pointer-events-none"></div>
+          <p class="text-[11px] uppercase tracking-[0.25em] text-leaf-400 font-bold mb-3">What this is</p>
+          <h3 class="text-2xl lg:text-3xl font-extrabold leading-tight max-w-2xl">
+            Production ML pipelines for crop yield forecasting and plant disease detection.
+          </h3>
+          <p class="prose-note mt-4 max-w-2xl">
+            AgroSaaS serves two real trained models behind a documented API.
+            Every prediction shows its model name, evaluation metrics, input
+            contract, and known limitations — no mock outputs, no fabricated
+            confidence.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button class="btn btn-primary" onclick="showView('yield')"><i class="fa-solid fa-chart-line"></i>Try yield prediction</button>
+            <button class="btn btn-ghost" onclick="showView('disease')"><i class="fa-solid fa-image"></i>Analyze a leaf photo</button>
+            <button class="btn btn-ghost" onclick="showView('models')"><i class="fa-solid fa-brain"></i>See model metrics</button>
+          </div>
+        </div>
 
-          supported.states.forEach(state => {
-            const opt = document.createElement('option');
-            opt.value = opt.innerText = state;
-            stateSel.appendChild(opt);
-          });
-          supported.seasons.forEach(season => {
-            const opt = document.createElement('option');
-            opt.value = opt.innerText = season;
-            cropTypeSel.appendChild(opt);
-          });
-          supported.crops.forEach(crop => {
-            const opt = document.createElement('option');
-            opt.value = opt.innerText = crop;
-            cropSel.appendChild(opt);
-          });
-          cropSel.disabled = false;
-        } catch (e) {
-          console.error('Failed to load model options:', e);
-        }
+        <div>
+          <h4 class="text-sm font-bold uppercase tracking-widest text-slate-500 mb-4">Deployed models</h4>
+          <div id="overviewModels" class="grid md:grid-cols-2 gap-5">
+            <div class="card p-6 card-hover"><p class="text-slate-500 text-sm">Loading model status…</p></div>
+          </div>
+        </div>
 
-        stateSel.onchange = () => {
-          districtSel.innerHTML = '<option value="">Select District</option>';
-          const districts = STATES_DISTRICTS[stateSel.value];
-          if(districts && districts.length) {
-            districts.sort().forEach(dist => {
-              const opt = document.createElement('option');
-              opt.value = opt.innerText = dist;
-              districtSel.appendChild(opt);
-            });
-            districtSel.disabled = false;
-          } else {
-            const opt = document.createElement('option');
-            opt.value = ""; opt.innerText = "District data unavailable";
-            districtSel.appendChild(opt);
-            districtSel.disabled = true;
-          }
-        };
-      }
+        <div class="grid md:grid-cols-3 gap-5">
+          <div class="card p-5">
+            <i class="fa-solid fa-database text-leaf-400 mb-3"></i>
+            <h5 class="font-bold mb-1">Frozen datasets</h5>
+            <p class="prose-note">Train/val/test splits are frozen and versioned — models are evaluated on held-out data only, with group constraints preventing near-duplicate leakage.</p>
+          </div>
+          <div class="card p-5">
+            <i class="fa-solid fa-box-archive text-sky-400 mb-3"></i>
+            <h5 class="font-bold mb-1">Packaged artifacts</h5>
+            <p class="prose-note">Model weights ship inside the repo (including offline MobileNetV3 backbone). Inference needs no network downloads.</p>
+          </div>
+          <div class="card p-5">
+            <i class="fa-solid fa-gauge-high text-warn-400 mb-3"></i>
+            <h5 class="font-bold mb-1">Measured, not claimed</h5>
+            <p class="prose-note">Metrics on the Model Performance page come from committed evaluation artifacts — MAE, RMSE, R² for yield; accuracy, macro-F1 and per-class scores for disease.</p>
+          </div>
+        </div>
+      </section>
 
-      function showView(viewId) {
-        document.querySelectorAll('.view-item').forEach(v => v.classList.add('hidden'));
-        document.querySelectorAll('.nav-item').forEach(v => v.classList.remove('nav-active', 'text-white'));
-        document.getElementById(viewId + 'View').classList.remove('hidden');
-        document.getElementById('nav-' + viewId).classList.add('nav-active', 'text-white');
-        const titles = { dashboard: 'Dashboard', yield: 'Yield Prediction', pest: 'Plant Disease Detection', farms: 'My Farms', history: 'Prediction History', sensors: 'IoT Smart Lab' };
-        document.getElementById('viewTitle').innerText = titles[viewId];
-        if (viewId === 'sensors') refreshSensors();
-        if (viewId === 'farms') loadFarms();
-        if (viewId === 'history') loadHistory();
-      }
-
-      // Weather card — real OpenWeather observation for selected farm location
-      let currentWeather = null;
-      async function loadWeather() {
-        const badge = document.getElementById('weatherBadge');
-        const insights = document.getElementById('insightsText');
-        try {
-          const farmsResp = await apiFetch('/api/farms/', { headers: authHeaders() });
-          if (!farmsResp.ok) { badge.innerText = 'Weather n/a'; return; }
-          const farms = await farmsResp.json();
-          const farm = farms[0];
-          let loc = (farm && farm.location) ? farm.location : null;
-          const params = new URLSearchParams();
-          if (farm && farm.latitude != null && farm.longitude != null) {
-            params.set('lat', farm.latitude); params.set('lon', farm.longitude);
-          } else if (loc) {
-            params.set('location', loc);
-          } else {
-            badge.innerText = 'Add a farm for weather';
-            insights.innerText = 'Register a farm with a location to see weather intelligence.';
-            return;
-          }
-          const wResp = await apiFetch(`/api/weather/current?${params}`, { headers: authHeaders() });
-          if (!wResp.ok) {
-            badge.innerText = 'Weather unavailable';
-            insights.innerText = `Weather provider error for ${loc || 'coordinates'}.`;
-            return;
-          }
-          const w = await wResp.json();
-          if (!w.available) {
-            badge.innerText = 'Weather unavailable';
-            insights.innerText = `Weather unavailable for ${w.location || loc}: ${w.reason || w.status || 'provider error'}.`;
-            return;
-          }
-          currentWeather = w;
-          badge.innerText = `${w.location}: ${w.temperature_c}°C`;
-          insights.innerText =
-            `${w.location}: ${w.temperature_c}°C, ${w.humidity_pct}% humidity, ${w.condition || 'conditions n/a'} — observed ${w.fetched_at}. ` +
-            (w.forecast ? 'Forecast available for planning.' : 'No forecast data returned.');
-        } catch (e) {
-          if (e.message !== 'session expired') {
-            badge.innerText = 'Weather unreachable';
-            insights.innerText = 'Weather service unreachable.';
-          }
-        }
-      }
-
-      async function handlePredict() {
-        const btn = document.getElementById('predictBtn');
-        const resultBox = document.getElementById('yieldResult');
-        const errBox = document.getElementById('yieldError');
-        resultBox.classList.add('hidden');
-        errBox.classList.add('hidden');
-
-        const crop = document.getElementById('cropSelect').value;
-        const state = document.getElementById('stateSelect').value;
-        const season = document.getElementById('cropTypeSelect').value;
-        const cropYear = parseInt(document.getElementById('cropYearInput').value, 10);
-        const yieldLag = document.getElementById('yieldLagInput').value;
-
-        if (!crop || !state || !season || !cropYear) {
-          errBox.innerText = 'Please select crop, state, season and enter a crop year.';
-          errBox.classList.remove('hidden');
-          return;
-        }
-
-        const orig = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = 'RUNNING MODEL INFERENCE... <i class="fa-solid fa-rotate fa-spin ml-2"></i>';
-
-        try {
-          const resp = await apiFetch('/api/ml/crop-yield/predict', {
-            method: 'POST',
-            headers: authHeaders(true),
-            body: JSON.stringify({
-              crop, state, season, crop_year: cropYear,
-              yield_lag1: yieldLag === '' ? null : parseFloat(yieldLag)
-            })
-          });
-          const data = await resp.json();
-          if (!resp.ok) {
-            const detail = data.details ? ' — ' + Object.entries(data.details).map(([k,v]) => `${k}: ${v}`).join('; ') : '';
-            errBox.innerText = (data.error || 'Prediction failed') + detail;
-            errBox.classList.remove('hidden');
-            return;
-          }
-          document.getElementById('yieldValue').innerText =
-            `~${data.predicted_yield} (dataset units)`;
-          document.getElementById('yieldMeta').innerText =
-            `${data.crop} · ${data.state} · ${data.season} · ${data.crop_year} — ${data.model_name} ${data.model_version}`;
-          document.getElementById('yieldNotes').innerText =
-            (data.limitations || []).join(' ') + ' ' + (data.unit_note || '');
-          document.getElementById('yieldModelTag').innerText =
-            `${data.model_name} · ${data.model_version} · ${data.prediction_mode}`;
-          resultBox.classList.remove('hidden');
-        } catch (e) {
-          if (e.message !== 'session expired') {
-            errBox.innerText = 'Could not reach the prediction service. Please try again.';
-            errBox.classList.remove('hidden');
-          }
-        } finally {
-          btn.disabled = false;
-          btn.innerHTML = orig;
-        }
-      }
-
-      // Pest Logic Fix
-      const pestInited = false;
-      document.getElementById('pestFile').onchange = async e => {
-         const file = e.target.files[0];
-         if(!file) return;
-
-         document.getElementById('previewImg').src = URL.createObjectURL(file);
-         document.getElementById('pestName').innerText = "Analyzing Specimen...";
-         document.getElementById('pestResult').classList.remove('hidden');
-         document.getElementById('dropZone').classList.add('hidden');
-
-         const formData = new FormData();
-         formData.append('image', file);
-
-         try {
-            const response = await apiFetch(`/api/ml/plant-disease/predict`, {
-               method: 'POST',
-               headers: authHeaders(),
-               body: formData
-            });
-            const data = await response.json();
-
-            if (!response.ok) {
-               document.getElementById('pestName').innerText = "Diagnosis Unavailable";
-               document.getElementById('pestConfidence').innerText = "";
-               document.getElementById('pestTreatment').innerText = data.error || 'The diagnostic service returned an error. Please try a different image.';
-               const badge = document.getElementById('threatBadge');
-               badge.innerText = 'Error';
-               badge.className = 'bg-red-500/20 text-red-400 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-2 inline-block';
-               return;
-            }
-
-            const healthy = data.status === 'healthy';
-            document.getElementById('pestName').innerText = data.disease
-               ? `${data.plant} — ${data.disease}`
-               : `${data.plant} — Healthy`;
-            document.getElementById('pestConfidence').innerText =
-               `Model confidence: ${(data.confidence * 100).toFixed(1)}% · ${data.model_name} ${data.model_version}`;
-            document.getElementById('pestTreatment').innerText =
-               (data.limitations || []).join(' ') + ' ' + (data.confidence_note || '');
-            const badge = document.getElementById('threatBadge');
-            badge.innerText = healthy ? 'Status: Healthy' : 'Status: Disease Detected';
-            badge.className = healthy
-               ? 'bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-2 inline-block'
-               : 'bg-red-500/20 text-red-400 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-2 inline-block';
-         } catch(err) {
-            if (err.message === 'session expired') return;
-            console.error("Diagnostic Error:", err);
-            document.getElementById('pestName').innerText = "Diagnosis Unavailable";
-            document.getElementById('pestConfidence').innerText = "";
-            document.getElementById('pestTreatment').innerText = "Could not reach the diagnostic service. Check your connection and try again.";
-         }
-      }
-
-      function resetPest() {
-        document.getElementById('pestResult').classList.add('hidden');
-        document.getElementById('dropZone').classList.remove('hidden');
-        document.getElementById('pestFile').value = '';
-      }
-
-      // ---- user identity ----
-      async function loadUser() {
-        try {
-          const r = await apiFetch('/api/auth/me', { headers: authHeaders() });
-          if (!r.ok) return;
-          const u = await r.json();
-          const name = u.full_name || u.email.split('@')[0];
-          document.getElementById('userName').innerText = name;
-          document.getElementById('userAvatar').src =
-            'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) +
-            '&background=10b981&color=fff';
-        } catch (e) { /* session expiry handled by apiFetch */ }
-      }
-
-      function logout() {
-        fetch('/api/auth/logout', { method: 'POST', headers: authHeaders() }).catch(() => {});
-        localStorage.removeItem('agro_token');
-        location.href = '/login';
-      }
-
-      async function changePassword() {
-        const cur = prompt('Current password:');
-        if (cur === null) return;
-        const nw = prompt('New password (min 8 characters):');
-        if (nw === null) return;
-        try {
-          const r = await apiFetch('/api/auth/change-password', {
-            method: 'POST', headers: authHeaders(true),
-            body: JSON.stringify({ current_password: cur, new_password: nw })
-          });
-          const d = await r.json();
-          alert(r.ok ? 'Password updated.' : (d.error || 'Password change failed.'));
-        } catch (e) {
-          if (e.message !== 'session expired') alert('Could not reach server.');
-        }
-      }
-
-      // ---- dashboard stats + chart from real history ----
-      let mainChart = null;
-      function renderChartEmpty() {
-        document.getElementById('chartEmpty').classList.remove('hidden');
-        if (mainChart) { mainChart.destroy(); mainChart = null; }
-      }
-      function renderChart(labels, values) {
-        document.getElementById('chartEmpty').classList.add('hidden');
-        const ctx = document.getElementById('mainChart').getContext('2d');
-        if (mainChart) mainChart.destroy();
-        mainChart = new Chart(ctx, {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [{
-              label: 'Predicted yield (dataset units)',
-              data: values,
-              borderColor: '#10b981',
-              tension: 0.4,
-              fill: true,
-              backgroundColor: 'rgba(16, 185, 129, 0.1)'
-            }]
-          },
-          options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
-            scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } }
-          }
-        });
-      }
-
-      async function loadDashboard() {
-        try {
-          const farms = await (await apiFetch('/api/farms/', { headers: authHeaders() })).json();
-          document.getElementById('statFarms').innerText = farms.length;
-          const crops = farms.reduce((n, f) => n + (f.crop_count || 0), 0);
-          document.getElementById('statCrops').innerText = crops;
-          document.getElementById('userLocation').innerText =
-            farms[0] && farms[0].location ? farms[0].location : 'No farm location';
-        } catch (e) {
-          if (e.message !== 'session expired') {
-            document.getElementById('statFarms').innerText = '—';
-          }
-        }
-        try {
-          const hist = await (await apiFetch('/api/history/', { headers: authHeaders() })).json();
-          const yields = hist.filter(h => h.type === 'yield');
-          const diseases = hist.filter(h => h.type === 'disease');
-          document.getElementById('statDisease').innerText = diseases.length;
-          const latestD = diseases[0];
-          document.getElementById('statDiseaseSub').innerText = latestD
-            ? `Latest: ${latestD.result}` : 'Leaf scans recorded';
-          if (yields.length) {
-            const latest = yields[0];
-            document.getElementById('statYield').innerText = latest.result;
-            document.getElementById('statYieldSub').innerText =
-              `${latest.inputs ? latest.inputs.crop + ' · ' : ''}${(latest.created_at || '').slice(0, 10)}`;
-            const pts = yields.slice(0, 30).reverse()
-              .map(h => ({ d: (h.created_at || '').slice(0, 10), v: parseFloat(h.result) }))
-              .filter(p => p.d && !isNaN(p.v));
-            if (pts.length >= 2) {
-              renderChart(pts.map(p => p.d), pts.map(p => p.v));
-            } else {
-              renderChartEmpty();
-            }
-          } else {
-            document.getElementById('statYield').innerText = '—';
-            renderChartEmpty();
-          }
-        } catch (e) {
-          if (e.message !== 'session expired') renderChartEmpty();
-        }
-      }
-
-      // ---- farms management ----
-      async function loadFarms() {
-        const wrap = document.getElementById('farmList');
-        wrap.innerHTML = '<p class="text-slate-500 text-sm col-span-2">Loading…</p>';
-        try {
-          const farms = await (await apiFetch('/api/farms/', { headers: authHeaders() })).json();
-          if (!farms.length) {
-            wrap.innerHTML = '<p class="text-slate-500 text-sm col-span-2">No farms yet — register your first farm above.</p>';
-            return;
-          }
-          wrap.innerHTML = '';
-          for (const f of farms) {
-            const detail = await (await apiFetch(`/api/farms/${f.id}`, { headers: authHeaders() })).json();
-            const card = document.createElement('div');
-            card.className = 'glass p-6 rounded-[30px]';
-            const crops = (detail.crops || []).map(c =>
-              `<li class="flex items-center justify-between text-sm py-1">
-                 <span>${escapeHtml(c.crop_name)} <span class="text-slate-500 text-xs">(${c.status})</span></span>
-                 <button onclick="deleteCrop('${f.id}','${c.id}')" class="text-red-400/70 hover:text-red-300 text-xs"><i class="fa-solid fa-trash"></i></button>
-               </li>`).join('');
-            card.innerHTML = `
-              <div class="flex items-start justify-between mb-3">
-                <div>
-                  <h4 class="font-bold">${escapeHtml(f.name)}</h4>
-                  <p class="text-xs text-slate-500">${escapeHtml(f.location || 'No location')}${f.soil_type ? ' · ' + escapeHtml(f.soil_type) : ''}${f.total_area ? ' · ' + f.total_area + ' area' : ''}</p>
-                </div>
-                <div class="flex gap-2">
-                  <button onclick="editFarm('${f.id}')" class="text-xs glass px-3 py-1.5 rounded-xl text-slate-300 hover:bg-white/10"><i class="fa-solid fa-pen mr-1"></i>Edit</button>
-                  <button onclick="deleteFarm('${f.id}')" class="text-xs glass px-3 py-1.5 rounded-xl text-red-400 hover:bg-red-500/10"><i class="fa-solid fa-trash"></i></button>
-                </div>
+      <!-- ================= YIELD PREDICTION ================= -->
+      <section id="view-yield" class="view space-y-6">
+        <div class="grid lg:grid-cols-5 gap-6">
+          <div class="card p-6 lg:col-span-3">
+            <div class="flex items-start justify-between mb-5">
+              <div>
+                <h3 class="font-bold text-lg">Crop Yield Forecast</h3>
+                <p class="prose-note mt-1">Pre-season yield prediction for a state × crop × season combination, using <em>lagged</em> historical features only.</p>
               </div>
-              <ul class="divide-y divide-white/5">${crops || '<li class="text-xs text-slate-500 py-2">No crops recorded</li>'}</ul>
-              <form onsubmit="addCrop(event,'${f.id}')" class="flex gap-2 mt-3">
-                <input name="crop_name" required maxlength="100" placeholder="Add crop…" class="flex-1 glass px-3 py-2 rounded-xl text-xs bg-black/40 border-none" />
-                <button class="px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-bold">Add</button>
-              </form>`;
-            wrap.appendChild(card);
-          }
-        } catch (e) {
-          wrap.innerHTML = '<p class="text-red-400 text-sm col-span-2">Could not load farms.</p>';
-        }
-      }
+              <span class="badge b-info"><i class="fa-solid fa-arrow-trend-up"></i> Regression</span>
+            </div>
+            <form id="yieldForm" class="space-y-4">
+              <div class="grid sm:grid-cols-3 gap-4">
+                <div class="field"><label>Crop *</label><select id="yCrop" required></select></div>
+                <div class="field"><label>State *</label><select id="yState" required></select></div>
+                <div class="field"><label>Season *</label><select id="ySeason" required></select></div>
+              </div>
+              <div class="grid sm:grid-cols-3 gap-4">
+                <div class="field"><label>Crop Year *</label><input id="yYear" type="number" min="1990" max="2030" value="2024" required />
+                  <p class="hint">Target year to forecast for.</p></div>
+                <div class="field"><label>Prev-year yield lag</label><input id="yLagYield" type="number" step="0.01" min="0" placeholder="e.g. 2.1" />
+                  <p class="hint">Same crop-state-season, previous year (quintals/ha).</p></div>
+                <div class="field"><label>Prev-year rainfall lag</label><input id="yLagRain" type="number" step="0.1" min="0" placeholder="e.g. 900" />
+                  <p class="hint">Previous season rainfall (mm).</p></div>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div class="field"><label>Prev-year fertilizer lag</label><input id="yLagFert" type="number" step="0.1" min="0" placeholder="kg/ha" /></div>
+                <div class="field"><label>Prev-year pesticide lag</label><input id="yLagPest" type="number" step="0.1" min="0" placeholder="kg/ha" /></div>
+              </div>
+              <p class="text-[11px] text-slate-500">Lagged inputs are optional — missing values are handled by the model's trained median-imputation indicators.</p>
+              <button type="submit" id="yieldBtn" class="btn btn-primary"><i class="fa-solid fa-play"></i><span>Run prediction</span></button>
+            </form>
+          </div>
 
-      function escapeHtml(s) {
-        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      }
+          <div class="lg:col-span-2 space-y-4">
+            <div class="card p-6">
+              <h4 class="font-bold mb-1">How to read this</h4>
+              <p class="prose-note">The model outputs a state-level average yield for the chosen combination — a planning signal, not a farm measurement. See <b>Model Performance</b> for its real test metrics.</p>
+            </div>
+            <div id="yieldResult" class="card p-6 hidden">
+              <p class="metric-lbl mb-1">Predicted yield</p>
+              <p class="metric-num text-leaf-400"><span id="yieldValue">—</span> <span class="text-base text-slate-400 font-medium" id="yieldUnit"></span></p>
+              <p id="yieldMeta" class="text-xs text-slate-500 mt-2 mono"></p>
+              <div id="yieldLimits" class="mt-4 space-y-2"></div>
+            </div>
+            <div id="yieldEmpty" class="card p-6 text-center text-slate-500 text-sm">
+              <i class="fa-solid fa-flask text-2xl mb-2 block text-slate-600"></i>
+              Fill the form and run a prediction — the result appears here with model metadata and limitations.
+            </div>
+          </div>
+        </div>
+      </section>
 
-      document.getElementById('farmForm').onsubmit = async e => {
-        e.preventDefault();
-        const num = id => { const v = document.getElementById(id).value; return v === '' ? null : parseFloat(v); };
-        const body = {
-          name: document.getElementById('farmName').value.trim(),
-          location: document.getElementById('farmLocation').value.trim() || null,
-          total_area: num('farmArea'),
-          soil_type: document.getElementById('farmSoil').value.trim() || null,
-          latitude: num('farmLat'), longitude: num('farmLon'),
-        };
-        const r = await apiFetch('/api/farms/', { method: 'POST', headers: authHeaders(true), body: JSON.stringify(body) });
-        const d = await r.json();
-        const err = document.getElementById('farmError');
-        if (!r.ok) { err.innerText = d.error || 'Failed to create farm'; err.classList.remove('hidden'); return; }
-        e.target.reset(); err.classList.add('hidden');
-        loadFarms(); loadDashboard(); loadWeather();
-      };
+      <!-- ================= DISEASE DETECTION ================= -->
+      <section id="view-disease" class="view space-y-6">
+        <div class="grid lg:grid-cols-5 gap-6">
+          <div class="card p-6 lg:col-span-3">
+            <div class="flex items-start justify-between mb-5">
+              <div>
+                <h3 class="font-bold text-lg">Plant Disease Detection</h3>
+                <p class="prose-note mt-1">Upload a leaf photo — a MobileNetV3Small backbone extracts visual features and a trained classifier head scores 38 plant-disease classes.</p>
+              </div>
+              <span class="badge b-info"><i class="fa-solid fa-classification"></i> Classification</span>
+            </div>
+            <div id="dropzone" class="dropzone">
+              <i class="fa-solid fa-cloud-arrow-up text-3xl text-slate-500 mb-3 block"></i>
+              <p class="font-semibold">Drop a leaf image here or click to browse</p>
+              <p class="text-xs text-slate-500 mt-1">JPG / PNG / WebP, max 8 MB</p>
+              <input id="diseaseFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="hidden" />
+            </div>
+            <div id="diseasePreview" class="hidden mt-4">
+              <img id="diseaseImg" class="max-h-56 rounded-xl border border-white/10" alt="uploaded leaf" />
+              <p id="diseaseFileName" class="text-xs text-slate-500 mt-2"></p>
+            </div>
+            <button id="diseaseBtn" class="btn btn-primary mt-4 hidden" disabled><i class="fa-solid fa-microscope"></i><span>Analyze image</span></button>
+          </div>
 
-      async function deleteFarm(id) {
-        if (!confirm('Delete this farm and all its crops/sensors?')) return;
-        const r = await apiFetch(`/api/farms/${id}`, { method: 'DELETE', headers: authHeaders() });
-        if (r.ok) { loadFarms(); loadDashboard(); loadWeather(); }
-      }
-      async function editFarm(id) {
-        const farms = await (await apiFetch('/api/farms/', { headers: authHeaders() })).json();
-        const f = farms.find(x => x.id === id);
-        if (!f) return;
-        const name = prompt('Farm name:', f.name);
-        if (name === null) return;
-        const location = prompt('Location:', f.location || '');
-        if (location === null) return;
-        const r = await apiFetch(`/api/farms/${id}`, { method: 'PATCH', headers: authHeaders(true),
-          body: JSON.stringify({ name: name.trim() || f.name, location: location.trim() || null }) });
-        if (r.ok) loadFarms(); else alert((await r.json()).error || 'Update failed');
-      }
-      async function addCrop(e, farmId) {
-        e.preventDefault();
-        const r = await apiFetch(`/api/farms/${farmId}/crops`, { method: 'POST', headers: authHeaders(true),
-          body: JSON.stringify({ crop_name: e.target.crop_name.value.trim() }) });
-        if (r.ok) loadFarms(); else alert((await r.json()).error || 'Failed to add crop');
-      }
-      async function deleteCrop(farmId, cropId) {
-        if (!confirm('Delete this crop record?')) return;
-        const r = await apiFetch(`/api/farms/${farmId}/crops/${cropId}`, { method: 'DELETE', headers: authHeaders() });
-        if (r.ok) loadFarms();
-      }
+          <div class="lg:col-span-2 space-y-4">
+            <div class="card p-6">
+              <h4 class="font-bold mb-1">What the model sees</h4>
+              <p class="prose-note">Images are resized to 160×160 and normalized to the MobileNetV3 input range. The backbone was pretrained on ImageNet; only the 38-way head was trained on PlantVillage data — that's why it generalizes as transfer learning, not a from-scratch model.</p>
+            </div>
+            <div id="diseaseResult" class="card p-6 hidden">
+              <p class="metric-lbl mb-1">Diagnosis</p>
+              <p id="diseaseClass" class="text-xl font-extrabold text-leaf-400"></p>
+              <p id="diseaseStatus" class="text-sm text-slate-400 mt-1"></p>
+              <div id="diseaseTopK" class="mt-4 space-y-2"></div>
+              <p id="diseaseConf" class="text-[11px] text-slate-500 mt-3"></p>
+              <div id="diseaseLimits" class="mt-3 space-y-2"></div>
+            </div>
+            <div id="diseaseEmpty" class="card p-6 text-center text-slate-500 text-sm">
+              <i class="fa-solid fa-image text-2xl mb-2 block text-slate-600"></i>
+              Upload a leaf image to get a ranked diagnosis with per-class probabilities.
+            </div>
+          </div>
+        </div>
+      </section>
 
-      // ---- prediction history ----
-      async function loadHistory() {
-        const tbody = document.getElementById('historyRows');
-        tbody.innerHTML = '';
-        try {
-          const hist = await (await apiFetch('/api/history/', { headers: authHeaders() })).json();
-          document.getElementById('historyEmpty').classList.toggle('hidden', hist.length > 0);
-          for (const h of hist.slice(0, 100)) {
-            const tr = document.createElement('tr');
-            tr.className = 'border-b border-white/5 text-slate-300';
-            const inputs = h.inputs ? Object.entries(h.inputs)
-              .filter(([k,v]) => !['lags'].includes(k))
-              .map(([k,v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ') : '';
-            tr.innerHTML = `
-              <td class="py-3 pr-4 text-slate-500 whitespace-nowrap">${(h.created_at || '').slice(0, 16).replace('T',' ')}</td>
-              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${h.type === 'disease' ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'}">${h.type}</span></td>
-              <td class="py-3 pr-4 font-medium">${escapeHtml(h.result || '')}</td>
-              <td class="py-3 pr-4">${h.confidence != null ? (h.confidence * 100).toFixed(1) + '%' : '—'}</td>
-              <td class="py-3 text-slate-500 text-xs">${escapeHtml(inputs.slice(0, 120))}</td>`;
-            tbody.appendChild(tr);
-          }
-        } catch (e) {
-          if (e.message !== 'session expired')
-            document.getElementById('historyEmpty').classList.remove('hidden');
-        }
-      }
+      <!-- ================= MODEL PERFORMANCE ================= -->
+      <section id="view-models" class="view space-y-8">
+        <div class="card p-6">
+          <h3 class="font-bold text-lg mb-1">Evaluation methodology</h3>
+          <p class="prose-note">Both models were trained on frozen, versioned dataset splits and evaluated on held-out test partitions. Disease splits additionally enforce a <b>group constraint</b> — images from the same plant/series never appear in both train and test. Metrics below are read directly from committed evaluation artifacts.</p>
+        </div>
+        <div id="modelCards" class="space-y-6"><p class="text-slate-500">Loading model cards…</p></div>
+      </section>
 
-      // ---- recommendations (rule-based, source-tagged) ----
-      const RECO_COLORS = { high: 'border-red-500/40', medium: 'border-amber-500/40', low: 'border-blue-500/40', info: 'border-white/10' };
-      const RECO_SRC = { sensor_data: 'Sensor', weather_data: 'Weather', model_output: 'Model', general_guidance: 'General', unavailable: 'N/A' };
-      async function loadRecommendations() {
-        const wrap = document.getElementById('recoList');
-        wrap.innerHTML = '';
-        try {
-          const r = await apiFetch('/api/recommendations/', { headers: authHeaders() });
-          if (!r.ok) return;
-          const d = await r.json();
-          for (const rec of (d.recommendations || []).slice(0, 6)) {
-            const div = document.createElement('div');
-            div.className = `glass p-4 rounded-2xl border-l-4 ${RECO_COLORS[rec.severity] || RECO_COLORS.info}`;
-            div.innerHTML = `<p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(rec.message)}</p>
-              <p class="text-[9px] text-slate-500 uppercase tracking-widest mt-2 font-bold">Source: ${RECO_SRC[rec.source] || rec.source}</p>`;
-            wrap.appendChild(div);
-          }
-        } catch (e) { /* non-fatal */ }
-      }
+      <!-- ================= WEATHER ================= -->
+      <section id="view-weather" class="view space-y-6">
+        <div class="card p-6">
+          <div class="flex flex-wrap items-end gap-4">
+            <div class="field flex-1 min-w-[220px]"><label>Location</label>
+              <input id="weatherLoc" placeholder="e.g. Bengaluru, Mandya, Hyderabad" value="Bengaluru" /></div>
+            <button class="btn btn-primary" onclick="loadWeather()"><i class="fa-solid fa-magnifying-glass"></i>Fetch weather</button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-2">OpenWeather current conditions + 5-day aggregated forecast. Snapshots for farm-linked queries are persisted for the recommendations engine.</p>
+        </div>
+        <div id="weatherCurrent" class="hidden"></div>
+        <div id="weatherForecast" class="hidden grid sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+        <div id="weatherEmpty" class="card p-10 text-center text-slate-500">
+          <i class="fa-solid fa-cloud text-3xl mb-3 block text-slate-600"></i>
+          Enter a location and fetch real weather data.
+        </div>
+      </section>
 
-      window.onload = () => {
-        if (!requireAuth()) return;
-        initDropdowns();
-        loadUser();
-        loadDashboard();
-        loadWeather();
-        loadRecommendations();
-        showView('dashboard');
-      };
+      <!-- ================= RECOMMENDATIONS ================= -->
+      <section id="view-recs" class="view space-y-6">
+        <div class="card p-6">
+          <h3 class="font-bold text-lg mb-1">Agronomy Recommendations</h3>
+          <p class="prose-note">Rule-based advisories derived from live weather, recent sensor readings, and model outputs. Each card states its <b>source</b> — nothing here is an AI-generated prescription.</p>
+          <div class="mt-4 flex flex-wrap items-end gap-4">
+            <div class="field w-72"><label>Farm context (optional)</label><select id="recFarm"><option value="">— General guidance —</option></select></div>
+            <button class="btn btn-primary" onclick="loadRecs()"><i class="fa-solid fa-list-check"></i>Generate</button>
+          </div>
+        </div>
+        <div id="recList" class="space-y-3"><p class="text-slate-500 text-sm">Pick a farm (or leave general) and generate recommendations.</p></div>
+      </section>
 
-      // IoT live data — real API only, no simulated readings
-      let sensorTimer = null;
-      async function refreshSensors() {
-        try {
-          const farmsResp = await apiFetch('/api/farms/', { headers: authHeaders() });
-          if (!farmsResp.ok) throw new Error('farms unavailable');
-          const farms = await farmsResp.json();
-          if (!farms.length) {
-            document.getElementById('nodeName').innerText = 'No farm registered';
-            document.getElementById('nodeSubtitle').innerText = 'Create a farm to attach sensors';
-            document.getElementById('sensorSummary').innerText = 'No farms found — register a farm before adding sensors.';
-            return;
-          }
-          const farm = farms[0];
-          document.getElementById('nodeSubtitle').innerText =
-            `${farm.name}${farm.location ? ' — ' + farm.location : ''}`;
+      <!-- ================= FARMS & SENSORS ================= -->
+      <section id="view-field" class="view space-y-6">
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div class="card p-6">
+            <h3 class="font-bold text-lg mb-1">Farms</h3>
+            <p class="prose-note mb-4">Field context used by weather snapshots, sensor registry, and recommendations.</p>
+            <form id="farmForm" class="space-y-3 mb-5">
+              <div class="field"><label>Farm name *</label><input id="farmName" required maxlength="100" placeholder="e.g. North Field" /></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="field"><label>Location</label><input id="farmLoc" maxlength="200" placeholder="e.g. Mandya, KA" /></div>
+                <div class="field"><label>Area (acres)</label><input id="farmArea" type="number" step="0.01" min="0" /></div>
+              </div>
+              <div class="field"><label>Soil type</label><input id="farmSoil" maxlength="50" placeholder="e.g. Black cotton" /></div>
+              <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i>Add farm</button>
+            </form>
+            <div id="farmList" class="space-y-2"><p class="text-slate-500 text-sm">No farms yet.</p></div>
+          </div>
 
-          const sResp = await apiFetch(`/api/sensors/data/latest?farm_id=${farm.id}`, { headers: authHeaders() });
-          if (!sResp.ok) throw new Error('sensors unavailable');
-          const sensors = await sResp.json();
+          <div class="card p-6">
+            <h3 class="font-bold text-lg mb-1">IoT Sensors</h3>
+            <p class="prose-note mb-4">Register ESP32 devices publishing to <code class="mono text-leaf-400">agro/sensors/&lt;device_id&gt;</code>. The device token is shown <b>once</b>.</p>
+            <form id="sensorForm" class="space-y-3 mb-5">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="field"><label>Farm *</label><select id="sensorFarm" required></select></div>
+                <div class="field"><label>Device ID</label><input id="sensorDevice" maxlength="64" placeholder="auto-generated" /></div>
+              </div>
+              <div class="field"><label>Sensor name</label><input id="sensorName" maxlength="100" placeholder="e.g. Soil probe 1" /></div>
+              <button class="btn btn-primary" type="submit"><i class="fa-solid fa-microchip"></i>Register sensor</button>
+            </form>
+            <div id="sensorToken" class="hidden mb-4 card p-3 border-warn-400/40 bg-warn-400/5">
+              <p class="text-xs font-bold text-warn-400 mb-1"><i class="fa-solid fa-key"></i> Device token — shown once</p>
+              <p id="sensorTokenVal" class="mono text-sm break-all text-leaf-300"></p>
+            </div>
+            <div id="sensorList" class="space-y-2"><p class="text-slate-500 text-sm">No sensors registered.</p></div>
+            <div id="sensorReadings" class="mt-4"></div>
+          </div>
+        </div>
+      </section>
 
-          const active = sensors.filter(x => x.sensor.status === 'active');
-          const online = active.filter(x => x.online);
-          document.getElementById('sensorSummary').innerText =
-            `${sensors.length} sensor(s) registered · ${online.length} online · ${active.length - online.length} offline` +
-            (sensors.length === 0 ? ' — register a device via POST /api/sensors/ to begin.' : '');
+      <!-- ================= HISTORY ================= -->
+      <section id="view-history" class="view space-y-4">
+        <div class="card p-6">
+          <h3 class="font-bold text-lg mb-1">Prediction History</h3>
+          <p class="prose-note">Every yield and disease prediction served by this instance, newest first (last 200).</p>
+        </div>
+        <div class="card scroll-x">
+          <table class="w-full text-sm">
+            <thead><tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-white/5">
+              <th class="px-5 py-3">Type</th><th class="px-5 py-3">Result</th><th class="px-5 py-3">Inputs</th>
+              <th class="px-5 py-3">Confidence</th><th class="px-5 py-3">When</th>
+            </tr></thead>
+            <tbody id="historyBody"><tr><td colspan="5" class="px-5 py-6 text-center text-slate-500">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
 
-          const first = sensors[0];
-          if (!first) {
-            document.getElementById('nodeName').innerText = 'No sensors registered';
-            document.getElementById('nodeStatusText').innerText = 'Offline';
-            document.getElementById('nodeLastSeen').innerText = 'No data received';
-            return;
-          }
-          const s = first.sensor, r = first.latest;
-          document.getElementById('nodeName').innerText = s.name || s.device_id;
-          document.getElementById('nodeStatusText').innerText = first.online ? 'Online' : 'Offline';
-          document.getElementById('nodeStatusDot').className =
-            'w-1.5 h-1.5 rounded-full ' + (first.online ? 'bg-agri-accent animate-pulse' : 'bg-red-400');
-          if (r) {
-            document.getElementById('sim-moist').innerText =
-              r.soil_moisture != null ? r.soil_moisture + '%' : '--';
-            document.getElementById('sim-ph').innerText =
-              r.ph_level != null ? r.ph_level : '--';
-            document.getElementById('nodeLastSeen').innerText =
-              `Received ${r.timestamp || r.reading_ts || ''} via ${r.source}`;
-          } else {
-            document.getElementById('sim-moist').innerText = '--';
-            document.getElementById('sim-ph').innerText = '--';
-            document.getElementById('nodeLastSeen').innerText = 'No data received yet';
-          }
-        } catch (e) {
-          if (e.message === 'session expired') return;
-          document.getElementById('sensorSummary').innerText =
-            'Sensor service unavailable — check connection and retry.';
-        }
-      }
-      function toggleSimulation() { refreshSensors(); }
-    </script>
-  </body>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ================= core ================= */
+const TOKEN = {{ demo_token | tojson }};
+/* The server signs a "demo" claim into demo-session JWTs; the API rejects
+   every write for them. Mirror that here so write actions fail fast with a
+   clear message instead of a round-trip. */
+const IS_DEMO = (() => {
+  try {
+    if (!TOKEN) return false;
+    const p = TOKEN.split('.')[1];
+    const payload = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.demo === true;
+  } catch (e) { return false; }
+})();
+/* Demo identities may run inference (no persistence server-side) but every
+   other write is rejected — mirror the API policy here. */
+const DEMO_ALLOWED_POSTS = new Set([
+  '/api/ml/crop-yield/predict',
+  '/api/ml/plant-disease/predict',
+]);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtNum = (v, d=2) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toFixed(d);
+
+async function api(path, opts = {}) {
+  const method = (opts.method || 'GET').toUpperCase();
+  if (IS_DEMO && method !== 'GET' && !DEMO_ALLOWED_POSTS.has(path)) {
+    const err = new Error('demo account is read-only'); err.status = 403; throw err;
+  }
+  const headers = { ...(opts.headers || {}) };
+  if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+  if (opts.json !== undefined) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); }
+  const r = await fetch(path, { ...opts, headers });
+  let data = null;
+  try { data = await r.json(); } catch (e) { /* non-JSON */ }
+  if (!r.ok) {
+    const msg = (data && (data.error || data.message)) || `HTTP ${r.status}`;
+    const err = new Error(msg); err.status = r.status; err.data = data; throw err;
+  }
+  return data;
+}
+
+const VIEWS = {
+  overview:  ['Overview', 'Agricultural intelligence, explained.'],
+  yield:     ['Yield Prediction', 'Pre-season crop yield forecasting with lagged features.'],
+  disease:   ['Disease Detection', 'Leaf-image classification across 38 plant-disease classes.'],
+  models:    ['Model Performance', 'Real evaluation metrics from committed artifacts.'],
+  weather:   ['Weather Intelligence', 'Live observations and 5-day aggregated forecast.'],
+  recs:      ['Recommendations', 'Rule-based agronomy advisories with stated sources.'],
+  field:     ['Farms & Sensors', 'Field context, IoT registry, and live readings.'],
+  history:   ['Prediction History', 'Every prediction served by this instance.'],
+};
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  const el = $('#view-' + name);
+  if (el) el.classList.add('active');
+  const [t, s] = VIEWS[name] || [name, ''];
+  $('#viewTitle').textContent = t; $('#viewSub').textContent = s;
+  if (name === 'models') loadModelCards();
+  if (name === 'history') loadHistory();
+  if (name === 'weather') { const l = $('#weatherLoc').value.trim(); if (l) loadWeather(); }
+  if (name === 'recs') loadRecs();
+  if (name === 'field') { loadFarms(); loadSensors(); }
+}
+
+function toast(msg, ok=true) {
+  const d = document.createElement('div');
+  d.className = 'fixed bottom-5 right-5 z-50 card px-4 py-3 text-sm font-medium ' + (ok ? 'border-leaf-500/40 text-leaf-300' : 'border-bad-400/40 text-bad-400');
+  d.textContent = msg; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 3500);
+}
+function errText(e) { return (e && e.message) ? e.message : 'Request failed'; }
+
+/* ================= boot ================= */
+(async function init() {
+  if (!TOKEN) { $('#sessionBanner').classList.remove('hidden'); $('#sessionBanner').classList.add('flex'); }
+  if (IS_DEMO) { $('#demoBadge').classList.remove('hidden'); $('#demoBadge').classList.add('flex'); }
+  try {
+    const me = await api('/api/auth/me');
+    $('#userName').textContent = me.full_name || me.email || 'Demo user';
+  } catch (e) { $('#userName').textContent = 'Demo session'; }
+  loadOverviewModels();
+  loadYieldOptions();
+})();
+
+/* ================= models / overview ================= */
+let MODELS = null;
+async function fetchModels() {
+  if (!MODELS) MODELS = await api('/api/ml/models');
+  return MODELS.models;
+}
+async function loadOverviewModels() {
+  try {
+    const m = await fetchModels();
+    const cards = [];
+    for (const [key, label, icon] of [['crop_yield','Crop Yield Forecast','fa-chart-line'],['plant_disease','Plant Disease Detection','fa-bacterium']]) {
+      const c = m[key] || {};
+      const tm = c.test_metrics || {};
+      const headline = key === 'crop_yield'
+        ? `Test R² ${fmtNum(tm.r2,3)} · MAE ${fmtNum(tm.mae,2)}`
+        : `Test acc ${fmtNum((tm.accuracy||0)*100,1)}% · macro-F1 ${fmtNum(tm.macro_f1,3)}`;
+      cards.push(`<div class="card p-5 card-hover">
+        <div class="flex items-center gap-3 mb-2">
+          <i class="fa-solid ${icon} text-leaf-400"></i>
+          <h5 class="font-bold">${esc(label)}</h5>
+          <span class="badge ${c.available ? 'b-low' : 'b-high'} ml-auto">${c.available ? 'online' : 'offline'}</span>
+        </div>
+        <p class="mono text-xs text-slate-400">${esc(c.model_name || '—')}</p>
+        <p class="text-sm text-slate-300 mt-2">${esc(headline)}</p>
+        <p class="text-[11px] text-slate-500 mt-1">n=${esc(tm.n ?? '—')} held-out test samples</p>
+      </div>`);
+    }
+    $('#overviewModels').innerHTML = cards.join('');
+  } catch (e) {
+    $('#overviewModels').innerHTML = `<div class="card p-5 text-sm text-bad-400">Could not load model status: ${esc(errText(e))}</div>`;
+  }
+}
+
+/* ================= yield ================= */
+async function loadYieldOptions() {
+  try {
+    const d = await api('/api/ml/crop-yield/options');
+    const s = d.supported || {};
+    const fill = (id, vals) => { const el = $(id); el.innerHTML = vals.map(v => `<option>${esc(v)}</option>`).join(''); };
+    fill('#yCrop', s.crops || []); fill('#yState', s.states || []); fill('#ySeason', s.seasons || []);
+  } catch (e) { toast('Could not load model options: ' + errText(e), false); }
+}
+$('#yieldForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = $('#yieldBtn'); btn.disabled = true;
+  btn.querySelector('span').textContent = 'Running…';
+  const num = (id) => { const v = $(id).value.trim(); return v === '' ? null : parseFloat(v); };
+  try {
+    const res = await api('/api/ml/crop-yield/predict', { method:'POST', json: {
+      crop: $('#yCrop').value, state: $('#yState').value, season: $('#ySeason').value,
+      crop_year: parseInt($('#yYear').value, 10),
+      yield_lag1: num('#yLagYield'), rainfall_lag1: num('#yLagRain'),
+      fertilizer_lag1: num('#yLagFert'), pesticide_lag1: num('#yLagPest'),
+    }});
+    $('#yieldEmpty').classList.add('hidden');
+    $('#yieldResult').classList.remove('hidden');
+    $('#yieldValue').textContent = fmtNum(res.predicted_yield, 3);
+    $('#yieldUnit').textContent = res.unit_note ? '(dataset units)' : '';
+    $('#yieldMeta').textContent = `${res.model_name} · ${res.crop} · ${res.state} · ${res.season} · ${res.crop_year}`;
+    $('#yieldLimits').innerHTML = (res.limitations || []).map(l =>
+      `<div class="limitation"><i class="fa-solid fa-circle-info"></i><span>${esc(l)}</span></div>`).join('') +
+      `<div class="limitation"><i class="fa-solid fa-circle-info"></i><span>${esc(res.unit_note || '')}</span></div>`;
+  } catch (e) {
+    toast(errText(e), false);
+  } finally {
+    btn.disabled = false; btn.querySelector('span').textContent = 'Run prediction';
+  }
+});
+
+/* ================= disease ================= */
+const dz = $('#dropzone'), fileInput = $('#diseaseFile');
+dz.addEventListener('click', () => fileInput.click());
+['dragover','dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+dz.addEventListener('drop', e => { if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) pickFile(fileInput.files[0]); });
+
+let diseaseFile = null;
+function pickFile(f) {
+  diseaseFile = f;
+  $('#diseaseFileName').textContent = `${f.name} · ${(f.size/1024).toFixed(0)} KB`;
+  $('#diseasePreview').classList.remove('hidden');
+  $('#diseaseImg').src = URL.createObjectURL(f);
+  $('#diseaseBtn').classList.remove('hidden');
+  $('#diseaseBtn').disabled = false;
+}
+$('#diseaseBtn').addEventListener('click', async () => {
+  if (!diseaseFile) return;
+  const btn = $('#diseaseBtn'); btn.disabled = true;
+  btn.querySelector('span').textContent = 'Analyzing…';
+  try {
+    const fd = new FormData(); fd.append('image', diseaseFile);
+    const headers = TOKEN ? { 'Authorization': 'Bearer ' + TOKEN } : {};
+    const r = await fetch('/api/ml/plant-disease/predict', { method:'POST', headers, body: fd });
+    const res = await r.json();
+    if (!r.ok) throw new Error(res.error || `HTTP ${r.status}`);
+    $('#diseaseEmpty').classList.add('hidden');
+    $('#diseaseResult').classList.remove('hidden');
+    $('#diseaseClass').textContent = res.predicted_class.replace(/_/g,' ');
+    const st = $('#diseaseStatus');
+    st.textContent = res.status === 'healthy'
+      ? `Plant: ${res.plant} — assessed as healthy.`
+      : `Plant: ${res.plant} — ${res.disease || 'disease detected'}.`;
+    $('#diseaseTopK').innerHTML = (res.top_k || []).map((t,i) => `
+      <div>
+        <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">${esc(t.class.replace(/_/g,' '))}</span><span class="mono text-slate-500">${(t.confidence*100).toFixed(1)}%</span></div>
+        <div class="h-1.5 bg-white/5 rounded-full overflow-hidden"><div class="h-full ${i===0?'bg-leaf-500':'bg-white/20'}" style="width:${(t.confidence*100).toFixed(1)}%"></div></div>
+      </div>`).join('');
+    $('#diseaseConf').textContent = res.confidence_note || '';
+    $('#diseaseLimits').innerHTML = (res.limitations || []).map(l =>
+      `<div class="limitation"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(l)}</span></div>`).join('');
+  } catch (e) { toast(errText(e), false); }
+  finally { btn.disabled = false; btn.querySelector('span').textContent = 'Analyze image'; }
+});
+
+/* ================= model performance ================= */
+let perClassChart = null;
+async function loadModelCards() {
+  const wrap = $('#modelCards');
+  wrap.innerHTML = '<p class="text-slate-500">Loading evaluation artifacts…</p>';
+  try {
+    const m = await fetchModels();
+    wrap.innerHTML = '';
+    wrap.appendChild(yieldCard(m.crop_yield || {}));
+    wrap.appendChild(diseaseCard(m.plant_disease || {}));
+  } catch (e) {
+    wrap.innerHTML = `<div class="card p-6 text-sm text-bad-400">${esc(errText(e))}</div>`;
+  }
+}
+function metricGrid(pairs) {
+  return `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">` + pairs.map(([k,v]) => `
+    <div class="card p-3"><p class="metric-num text-xl">${esc(v)}</p><p class="metric-lbl">${esc(k)}</p></div>`).join('') + `</div>`;
+}
+function yieldCard(c) {
+  const tm = c.test_metrics || {};
+  const el = document.createElement('div');
+  el.className = 'card p-6 space-y-5';
+  el.innerHTML = `
+    <div class="flex flex-wrap items-center gap-3">
+      <i class="fa-solid fa-chart-line text-leaf-400 text-xl"></i>
+      <h4 class="font-bold text-lg">Crop Yield — Gradient Boosting</h4>
+      <span class="badge ${c.available?'b-low':'b-high'}">${c.available?'artifact present':'artifact missing'}</span>
+      <span class="badge b-info">${esc(c.task||'regression')}</span>
+    </div>
+    <p class="mono text-xs text-slate-500">${esc(c.model_name||'')} · target: ${esc(c.target||'yield')} (${esc(c.units||'quintals/hectare')})</p>
+    ${metricGrid([['MAE', fmtNum(tm.mae,2)],['RMSE', fmtNum(tm.rmse,2)],['R²', fmtNum(tm.r2,4)],['Median AE', fmtNum(tm.median_ae,3)],['Test n', esc(tm.n)],['Mean error', fmtNum(tm.mean_error,3)]])}
+    <div>
+      <p class="metric-lbl mb-2">Input features (${(c.features||[]).length})</p>
+      <div class="flex flex-wrap gap-2">${(c.features||[]).map(f=>`<span class="badge b-info mono">${esc(f)}</span>`).join('')}</div>
+    </div>
+    ${splitBlock(c.split)}
+    <div class="space-y-1.5">${(c.limitations||[]).map(l=>`<div class="limitation"><i class="fa-solid fa-circle-info"></i><span>${esc(l)}</span></div>`).join('')}</div>`;
+  return el;
+}
+function splitBlock(s) {
+  if (!s) return '';
+  return `<p class="text-xs text-slate-500">Temporal split — train ${esc(s.train)}, validation ${esc(s.val)}, test ${esc(s.test)} (final fit on train+val).</p>`;
+}
+function diseaseCard(c) {
+  const tm = c.test_metrics || {};
+  const el = document.createElement('div');
+  el.className = 'card p-6 space-y-5';
+  const per = c.per_class || [];
+  const sorted = [...per].sort((a,b)=>(b.f1||0)-(a.f1||0)).slice(0,15);
+  el.innerHTML = `
+    <div class="flex flex-wrap items-center gap-3">
+      <i class="fa-solid fa-bacterium text-leaf-400 text-xl"></i>
+      <h4 class="font-bold text-lg">Plant Disease — MobileNetV3 + LogReg head</h4>
+      <span class="badge ${c.available?'b-low':'b-high'}">${c.available?'artifact present':'artifact missing'}</span>
+      <span class="badge b-info">${esc(c.task||'classification')}</span>
+    </div>
+    <p class="mono text-xs text-slate-500">${esc(c.model_name||'')} · ${esc(c.num_classes||38)} classes · backbone: ${esc(c.backbone||'')} · ${esc(c.image_size||160)}px input</p>
+    ${metricGrid([['Accuracy', fmtNum((tm.accuracy||0)*100,2)+'%'],['Macro F1', fmtNum(tm.macro_f1,4)],['Weighted F1', fmtNum(tm.weighted_f1,4)],['Macro precision', fmtNum(tm.macro_precision,4)],['Macro recall', fmtNum(tm.macro_recall,4)],['Test n', esc(tm.n)]])}
+    <div>
+      <p class="metric-lbl mb-2">Per-class F1 — top 15 of ${per.length}</p>
+      <div class="h-64"><canvas id="perClassChart"></canvas></div>
+    </div>
+    <div class="space-y-1.5">${(c.limitations||[]).map(l=>`<div class="limitation"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(l)}</span></div>`).join('')}</div>`;
+  requestAnimationFrame(() => {
+    const ctx = el.querySelector('#perClassChart');
+    if (!ctx || !window.Chart) return;
+    if (perClassChart) perClassChart.destroy();
+    perClassChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: sorted.map(r=>r.class.replace(/_/g,' ')),
+              datasets: [{ data: sorted.map(r=>r.f1), backgroundColor:'#10b981', borderRadius:4 }] },
+      options: { indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}}, scales:{ x:{min:0,max:1,ticks:{color:'#8fa89a'},grid:{color:'rgba(255,255,255,.06)'}},
+                  y:{ticks:{color:'#cfe0d5',font:{size:10}},grid:{display:false}} } },
+    });
+  });
+  return el;
+}
+
+/* ================= weather ================= */
+async function loadWeather() {
+  const loc = $('#weatherLoc').value.trim();
+  if (!loc) {
+    $('#weatherEmpty').classList.remove('hidden');
+    $('#weatherCurrent').classList.add('hidden');
+    $('#weatherForecast').classList.add('hidden');
+    return;
+  }
+  $('#weatherEmpty').classList.add('hidden');
+  $('#weatherCurrent').classList.remove('hidden');
+  $('#weatherForecast').classList.remove('hidden');
+  $('#weatherCurrent').innerHTML = '<div class="card p-6 text-slate-500 text-sm">Fetching observations…</div>';
+  $('#weatherForecast').innerHTML = '';
+  try {
+    const [cur, fc] = await Promise.all([
+      api('/api/weather/current?location=' + encodeURIComponent(loc)),
+      api('/api/weather/forecast?location=' + encodeURIComponent(loc) + '&days=5'),
+    ]);
+    if (!cur.available) {
+      $('#weatherCurrent').innerHTML = `<div class="card p-6 text-sm text-warn-400">Weather unavailable: ${esc(cur.reason || cur.status || 'unknown')}</div>`;
+      $('#weatherForecast').classList.add('hidden');
+      return;
+    }
+    $('#weatherCurrent').innerHTML = `
+      <div class="card p-6 flex flex-wrap items-center gap-6">
+        <div class="text-5xl font-extrabold">${fmtNum(cur.temperature_c,1)}°C</div>
+        <div>
+          <p class="font-bold text-lg capitalize">${esc(cur.location||loc)}${cur.country?', '+esc(cur.country):''}</p>
+          <p class="text-slate-400 capitalize">${esc(cur.condition||'')}</p>
+          <p class="text-xs text-slate-500 mt-1">feels like ${fmtNum(cur.feels_like_c,1)}°C · humidity ${esc(cur.humidity_pct)}% · wind ${fmtNum(cur.wind_speed_ms,1)} m/s</p>
+        </div>
+        <span class="badge b-info ml-auto"><span class="live-dot"></span> live observation</span>
+      </div>`;
+    if (fc.available && fc.days) {
+      $('#weatherForecast').innerHTML = fc.days.map(d => `
+        <div class="card p-4">
+          <p class="text-xs font-bold text-slate-400">${esc(d.date)}</p>
+          <p class="text-lg font-extrabold mt-1">${fmtNum(d.temp_max_c,1)}° / ${fmtNum(d.temp_min_c,1)}°</p>
+          <p class="text-xs text-slate-500 capitalize">${esc(d.condition||'')}</p>
+          <p class="text-xs text-sky-400 mt-1">${fmtNum(d.rainfall_mm,1)} mm rain</p>
+        </div>`).join('');
+    }
+  } catch (e) {
+    $('#weatherCurrent').innerHTML = `<div class="card p-6 text-sm text-bad-400">${esc(errText(e))}</div>`;
+    $('#weatherForecast').classList.add('hidden');
+  }
+}
+
+/* ================= recommendations ================= */
+async function loadRecs() {
+  const fid = $('#recFarm').value;
+  const box = $('#recList');
+  box.innerHTML = '<p class="text-slate-500 text-sm">Generating…</p>';
+  try {
+    const d = await api('/api/recommendations/' + (fid ? '?farm_id=' + fid : ''));
+    const recs = d.recommendations || [];
+    box.innerHTML = recs.map(r => `
+      <div class="card p-4 flex gap-4">
+        <span class="badge ${r.severity==='high'?'b-high':r.severity==='medium'?'b-med':r.severity==='low'?'b-low':'b-info'} h-fit">${esc(r.severity||'info')}</span>
+        <div class="flex-1">
+          <p class="text-sm text-slate-200">${esc(r.message)}</p>
+          <p class="text-[11px] text-slate-500 mt-1">source: ${esc(r.source||'—')}${r.category?' · '+esc(r.category):''}</p>
+        </div>
+      </div>`).join('') || '<p class="text-slate-500 text-sm">No recommendations.</p>';
+  } catch (e) {
+    // 404 = no farm context for this identity — guidance, not an error.
+    box.innerHTML = e.status === 404
+      ? '<p class="text-sm text-slate-400">No farm context available — add a farm under <b>Data → Farms &amp; Sensors</b> for personalized recommendations.</p>'
+      : `<p class="text-sm text-bad-400">${esc(errText(e))}</p>`;
+  }
+}
+
+/* ================= farms & sensors ================= */
+async function loadFarms() {
+  try {
+    const farms = await api('/api/farms/');
+    $('#farmList').innerHTML = farms.length ? farms.map(f => `
+      <div class="card p-3 flex items-center justify-between">
+        <div><p class="font-semibold text-sm">${esc(f.name)}</p>
+        <p class="text-[11px] text-slate-500">${esc(f.location||'—')}${f.total_area?' · '+esc(f.total_area)+' ac':''}${f.soil_type?' · '+esc(f.soil_type):''} · ${f.crop_count} crop(s)</p></div>
+        <button class="btn btn-danger !py-1 !px-3 text-xs" onclick="delFarm('${f.id}')"><i class="fa-solid fa-trash"></i></button>
+      </div>`).join('') : '<p class="text-slate-500 text-sm">No farms yet — add one above.</p>';
+    const opts = farms.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
+    $('#sensorFarm').innerHTML = '<option value="">— select —</option>' + opts;
+    $('#recFarm').innerHTML = '<option value="">— General guidance —</option>' + opts;
+  } catch (e) { $('#farmList').innerHTML = `<p class="text-sm text-bad-400">${esc(errText(e))}</p>`; }
+}
+async function delFarm(id) {
+  if (IS_DEMO) { toast('demo account is read-only', false); return; }
+  if (!confirm('Delete this farm and its records?')) return;
+  try { await api('/api/farms/' + id, { method:'DELETE' }); toast('Farm deleted'); loadFarms(); }
+  catch (e) { toast(errText(e), false); }
+}
+$('#farmForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    await api('/api/farms/', { method:'POST', json: {
+      name: $('#farmName').value, location: $('#farmLoc').value || null,
+      total_area: $('#farmArea').value === '' ? null : parseFloat($('#farmArea').value),
+      soil_type: $('#farmSoil').value || null } });
+    $('#farmForm').reset(); toast('Farm added'); loadFarms();
+  } catch (e) { toast(errText(e), false); }
+});
+async function loadSensors() {
+  try {
+    const [sensors, farms] = await Promise.all([api('/api/sensors/'), api('/api/farms/')]);
+    $('#sensorList').innerHTML = sensors.length ? sensors.map(s => {
+      const f = farms.find(x => x.id === s.farm_id);
+      return `<div class="card p-3 flex items-center justify-between">
+        <div><p class="font-semibold text-sm">${esc(s.name || s.device_id)}</p>
+        <p class="text-[11px] text-slate-500 mono">${esc(s.device_id)} · ${esc(f?f.name:'?')} · ${esc(s.status)}</p></div>
+        <button class="btn btn-danger !py-1 !px-3 text-xs" onclick="delSensor('${s.id}')"><i class="fa-solid fa-trash"></i></button>
+      </div>`;
+    }).join('') : '<p class="text-slate-500 text-sm">No sensors registered.</p>';
+    if (farms.length) loadReadings(farms[0].id);
+  } catch (e) { $('#sensorList').innerHTML = `<p class="text-sm text-bad-400">${esc(errText(e))}</p>`; }
+}
+async function loadReadings(fid) {
+  try {
+    const rows = await api('/api/sensors/data/latest?farm_id=' + fid);
+    const withData = rows.filter(r => r.latest);
+    $('#sensorReadings').innerHTML = withData.length ? `
+      <p class="metric-lbl mb-2">Latest readings</p>` + withData.map(r => `
+      <div class="card p-3 text-xs mono text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
+        <span class="text-leaf-300 font-bold">${esc(r.sensor.device_id)}</span>
+        ${r.latest.temperature!=null?`<span>T ${fmtNum(r.latest.temperature,1)}°C</span>`:''}
+        ${r.latest.humidity!=null?`<span>RH ${fmtNum(r.latest.humidity,0)}%</span>`:''}
+        ${r.latest.soil_moisture!=null?`<span>SM ${fmtNum(r.latest.soil_moisture,0)}%</span>`:''}
+        ${r.latest.ph_level!=null?`<span>pH ${fmtNum(r.latest.ph_level,1)}</span>`:''}
+        <span class="${r.online?'text-leaf-400':'text-slate-600'}">${r.online?'● online':'○ offline'}</span>
+      </div>`).join('') : '';
+  } catch (e) { /* readings optional */ }
+}
+async function delSensor(id) {
+  if (IS_DEMO) { toast('demo account is read-only', false); return; }
+  if (!confirm('Delete this sensor?')) return;
+  try { await api('/api/sensors/' + id, { method:'DELETE' }); toast('Sensor deleted'); loadSensors(); }
+  catch (e) { toast(errText(e), false); }
+}
+$('#sensorForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    const res = await api('/api/sensors/', { method:'POST', json: {
+      farm_id: $('#sensorFarm').value, device_id: $('#sensorDevice').value || undefined,
+      name: $('#sensorName').value || undefined } });
+    $('#sensorTokenVal').textContent = res.token;
+    $('#sensorToken').classList.remove('hidden');
+    $('#sensorForm').reset(); toast('Sensor registered — save the token now'); loadSensors();
+  } catch (e) { toast(errText(e), false); }
+});
+
+/* ================= history ================= */
+async function loadHistory() {
+  const tb = $('#historyBody');
+  try {
+    const rows = await api('/api/history/');
+    tb.innerHTML = rows.length ? rows.map(r => `
+      <tr class="border-b border-white/5 hover:bg-white/[0.02]">
+        <td class="px-5 py-3"><span class="badge ${r.type==='disease'?'b-med':'b-info'}">${esc(r.type)}</span></td>
+        <td class="px-5 py-3 font-medium">${esc(r.result)}</td>
+        <td class="px-5 py-3 text-xs text-slate-500 mono max-w-xs truncate">${esc(JSON.stringify(r.inputs||{}))}</td>
+        <td class="px-5 py-3 mono text-xs">${r.confidence!=null?fmtNum(r.confidence*100,1)+'%':'—'}</td>
+        <td class="px-5 py-3 text-xs text-slate-500">${esc((r.created_at||'').replace('T',' ').slice(0,19))}</td>
+      </tr>`).join('')
+      : '<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No predictions yet — run one from the Predict section.</td></tr>';
+  } catch (e) { tb.innerHTML = `<tr><td colspan="5" class="px-5 py-6 text-center text-bad-400">${esc(errText(e))}</td></tr>`; }
+}
+</script>
+</body>
 </html>
