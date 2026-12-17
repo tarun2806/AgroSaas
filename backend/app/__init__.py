@@ -1,5 +1,5 @@
 from flask import Flask, jsonify, request
-from flask_jwt_extended import JWTManager
+from flask_jwt_extended import JWTManager, verify_jwt_in_request
 from flask_cors import CORS
 from .config import Config
 from .models import db
@@ -91,6 +91,29 @@ def create_app(config_class=Config):
         # Avoid logging metrics endpoint excessively
         if request.path != '/metrics' and request.path != '/health':
             app.logger.info(f"[{request.method}] {request.url} - IP: {request.remote_addr}")
+
+    # Demo read-only policy: JWTs minted for the built-in demo identity
+    # (GET /) carry a signed "demo" claim. Every non-safe method under
+    # /api/ is rejected for those tokens so the shared demo account cannot
+    # mutate farms, sensors, credentials, prediction history, or any other
+    # state. The signature is verified here only to inspect claims; views
+    # still enforce jwt_required, so missing/invalid tokens fall through to
+    # the normal 401 path. Login-issued tokens never carry the claim.
+    @app.before_request
+    def demo_read_only_guard():
+        if request.method in {"GET", "HEAD", "OPTIONS"}:
+            return None
+        if not request.path.startswith("/api/"):
+            return None
+        try:
+            verified = verify_jwt_in_request(optional=True)
+        except Exception:
+            return None  # invalid/expired token -> jwt_required returns 401
+        # returns (jwt_header, jwt_data); absent optional token -> None
+        claims = verified[1] if verified else {}
+        if claims.get("demo"):
+            return jsonify({"error": "demo account is read-only"}), 403
+        return None
 
     @app.route('/health')
     def health_check():

@@ -1,7 +1,11 @@
 """Backend audit tests: auth, farms CRUD, ownership/IDOR, sensors, history."""
 from __future__ import annotations
 
+import base64
+import io
+import json
 import os
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -285,3 +289,90 @@ def test_cors_restricted(ctx):
                 headers={**H(ctx), "Origin": "https://evil.example.com"})
     # flask_cors with explicit origins must not emit allow-origin for strangers
     assert r.headers.get("Access-Control-Allow-Origin") != "https://evil.example.com"
+
+
+# ---------- demo identity: read-only policy ----------
+
+@pytest.fixture(scope="module")
+def demo_token(ctx):
+    """Mint the real demo JWT via GET / (creates demo@agrosaas.local)."""
+    r = ctx.get("/")
+    assert r.status_code == 200
+    m = re.search(r'const TOKEN = "([^"]+)"', r.get_data(as_text=True))
+    assert m, "dashboard did not embed a demo token"
+    return m.group(1)
+
+
+def _demo_h(tok):
+    return {"Authorization": f"Bearer {tok}"}
+
+
+def test_demo_token_carries_signed_claim(ctx, demo_token):
+    payload = json.loads(base64.urlsafe_b64decode(
+        demo_token.split(".")[1] + "=="))
+    assert payload.get("demo") is True
+
+
+def test_demo_reads_allowed(ctx, demo_token):
+    h = _demo_h(demo_token)
+    for path in ("/api/auth/me", "/api/ml/models", "/api/farms/",
+                 "/api/sensors/", "/api/history/"):
+        assert ctx.get(path, headers=h).status_code == 200, path
+
+
+def test_demo_cannot_login(ctx):
+    # The demo password hash is random/unknowable — the account cannot be
+    # authenticated through the normal login path.
+    r = ctx.post("/api/auth/login", json={
+        "email": "demo@agrosaas.local", "password": "anything123"})
+    assert r.status_code == 401
+
+
+@pytest.mark.parametrize("method,path,payload", [
+    ("post",   "/api/farms/",                  {"name": "DemoFarm"}),
+    ("patch",  "/api/farms/{f1}",              {"name": "Renamed"}),
+    ("delete", "/api/farms/{f1}",              None),
+    ("post",   "/api/farms/{f1}/crops",        {"crop_name": "Wheat"}),
+    ("patch",  "/api/farms/{f1}/crops/{cid}",  {"status": "x"}),
+    ("delete", "/api/farms/{f1}/crops/{cid}",  None),
+    ("post",   "/api/sensors/",                {"farm_id": "{f1}"}),
+    ("patch",  "/api/sensors/{sid}",           {"status": "inactive"}),
+    ("delete", "/api/sensors/{sid}",           None),
+    ("post",   "/api/sensors/data",            {"farm_id": "{f1}", "temperature": 25}),
+    ("post",   "/api/ml/crop-yield/predict",   {"crop": "Rice", "state": "Karnataka",
+                                              "season": "Kharif", "crop_year": 2024}),
+    ("post",   "/api/auth/change-password",    {"current_password": "x",
+                                              "new_password": "newpassword1"}),
+])
+def test_demo_writes_rejected(ctx, demo_token, method, path, payload):
+    path = path.format(f1=ctx._ids["f1"], cid=uuid.uuid4(), sid=uuid.uuid4())
+    if payload:
+        payload = {k: (ctx._ids["f1"] if v == "{f1}" else v)
+                   for k, v in payload.items()}
+    fn = getattr(ctx, method)
+    r = (fn(path, headers=_demo_h(demo_token), json=payload) if payload is not None
+         else fn(path, headers=_demo_h(demo_token)))
+    assert r.status_code == 403, (method, path, r.status_code, r.get_json())
+    assert r.get_json()["error"] == "demo account is read-only"
+
+
+def test_demo_disease_predict_rejected(ctx, demo_token):
+    r = ctx.post("/api/ml/plant-disease/predict",
+                 headers=_demo_h(demo_token),
+                 data={"image": (io.BytesIO(b"\xff\xd8\xff" + b"0" * 64), "x.jpg")},
+                 content_type="multipart/form-data")
+    assert r.status_code == 403
+
+
+def test_demo_cannot_touch_other_users_data(ctx, demo_token):
+    # IDOR/ownership intact: u1's farm is invisible to the demo identity.
+    r = ctx.get(f"/api/farms/{ctx._ids['f1']}", headers=_demo_h(demo_token))
+    assert r.status_code == 404
+
+
+def test_regular_user_writes_unaffected(ctx):
+    # The policy only matches the signed demo claim — normal JWTs keep
+    # full write access.
+    r = ctx.post("/api/farms/", headers=H(ctx),
+                 json={"name": "PolicyCheckFarm"})
+    assert r.status_code == 201

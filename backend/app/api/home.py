@@ -29,7 +29,12 @@ def _demo_access_token():
         )
         db.session.add(user)
         db.session.commit()
-    return create_access_token(identity=str(user.id))
+    # The "demo" claim is signed into the token so the API can enforce the
+    # read-only demo policy (see the before_request guard in app/__init__.py).
+    # Only this server-side path can mint it — login-issued tokens never
+    # carry the claim, so the demo account cannot escalate privileges.
+    return create_access_token(identity=str(user.id),
+                               additional_claims={"demo": True})
 
 
 @home_bp.route('/')
