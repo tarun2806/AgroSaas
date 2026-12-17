@@ -1,13 +1,17 @@
 import os
 from app import create_app, db
 from flask_migrate import Migrate
-from app.services.mqtt_service import start_mqtt_listener
 
 app = create_app()
 migrate = Migrate(app, db)
 
-# 📡 Start MQTT IoT Listener (Only if NOT on Vercel)
-if os.environ.get('VERCEL') != '1':
+# IoT ingestion is OPTIONAL and must never start implicitly:
+# importing this module happens in every Gunicorn worker and in Flask CLI
+# commands (e.g. `flask db upgrade`), so an unconditional listener here would
+# spawn duplicate subscribers per worker. Set MQTT_ENABLED=1 to opt in, or run
+# the dedicated worker:  python mqtt_worker.py
+if os.environ.get('MQTT_ENABLED') == '1':
+    from app.services.mqtt_service import start_mqtt_listener
     start_mqtt_listener(app)
 
 

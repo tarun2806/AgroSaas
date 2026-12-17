@@ -307,3 +307,88 @@ def test_mqtt_inactive_sensor(ctx, sensor):
     assert r["status"] == "rejected" and r["reason"] == "sensor inactive"
     ctx.patch(f"/api/sensors/{sensor['id']}", headers=H(ctx),
               json={"status": "active"})
+
+
+def test_weather_current_by_coordinates(ctx, monkeypatch):
+    """Farm lat/lon should query the provider with coordinates, not a name."""
+    from app.utils import weather as w
+    monkeypatch.setattr(w.weather_service, "api_key", "testkey")
+    seen = {}
+    def fake(url, params):
+        seen.update(params)
+        return _fake_current()
+    monkeypatch.setattr(w.weather_service, "_request", fake)
+    w.weather_service._mem_cache.clear()
+    r = ctx.get("/api/weather/current?lat=12.97&lon=77.59", headers=H(ctx))
+    assert r.status_code == 200
+    assert abs(seen["lat"] - 12.97) < 1e-6 and abs(seen["lon"] - 77.59) < 1e-6
+    assert "q" not in seen
+    # invalid coords rejected
+    assert ctx.get("/api/weather/current?lat=999&lon=0",
+                   headers=H(ctx)).status_code == 400
+
+
+def test_mqtt_not_started_on_import(monkeypatch):
+    """Importing run.py must NOT start the MQTT listener unless opted in."""
+    import importlib, sys
+    calls = []
+    import app.services.mqtt_service as ms
+    monkeypatch.setattr(ms, "start_mqtt_listener",
+                        lambda app: calls.append(app))
+    monkeypatch.delenv("MQTT_ENABLED", raising=False)
+    sys.modules.pop("run", None)
+    importlib.import_module("run")
+    assert calls == []
+    # explicit opt-in starts it
+    monkeypatch.setenv("MQTT_ENABLED", "1")
+    sys.modules.pop("run", None)
+    importlib.import_module("run")
+    assert len(calls) == 1
+
+
+# ---------------- recommendations ----------------
+
+def test_recommendations_requires_farm(ctx):
+    r = ctx.get("/api/recommendations/", headers=H(ctx))
+    # ctx farm exists -> 200 with source-tagged items
+    assert r.status_code == 200
+    d = r.get_json()
+    assert "recommendations" in d and len(d["recommendations"]) >= 1
+    for rec in d["recommendations"]:
+        assert rec["source"] in ("sensor_data", "weather_data",
+                                 "model_output", "general_guidance",
+                                 "unavailable")
+        assert rec["severity"] in ("high", "medium", "low", "info")
+
+
+def test_recommendations_scoped_to_user(ctx):
+    """Cannot read recommendations for another user's farm."""
+    with ctx._app.app_context():
+        other = create_access_token(identity=str(uuid.uuid4()))
+    r = ctx.get(f"/api/recommendations/?farm_id={ctx._ids['f']}",
+                headers={"Authorization": f"Bearer {other}"})
+    assert r.status_code == 404
+    assert ctx.get("/api/recommendations/").status_code == 401
+
+
+def test_weather_snapshot_persisted(ctx, monkeypatch):
+    """Successful weather fetch with farm_id must persist a snapshot."""
+    from app.utils import weather as w
+    from app.models import WeatherSnapshot
+    monkeypatch.setattr(w.weather_service, "api_key", "testkey")
+    monkeypatch.setattr(w.weather_service, "_request",
+                        lambda url, params: _fake_current())
+    w.weather_service._mem_cache.clear()
+    r = ctx.get(f"/api/weather/current?farm_id={ctx._ids['f']}", headers=H(ctx))
+    assert r.status_code == 200
+    with ctx._app.app_context():
+        snap = WeatherSnapshot.query.filter_by(
+            farm_id=uuid.UUID(ctx._ids["f"])).first()
+        assert snap is not None
+        assert snap.payload["temperature_c"] == 27.5
+    # foreign farm id rejected
+    with ctx._app.app_context():
+        other = create_access_token(identity=str(uuid.uuid4()))
+    r = ctx.get(f"/api/weather/current?farm_id={ctx._ids['f']}",
+                headers={"Authorization": f"Bearer {other}"})
+    assert r.status_code == 404

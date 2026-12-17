@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend-tests:
+    name: Backend tests (SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-inference.txt
+      - name: Install dependencies
+        run: |
+          pip install -r backend/requirements.txt -r backend/requirements-inference.txt pytest
+      - name: Byte-compile
+        run: python -m compileall -q backend/app backend/tests
+      - name: Fresh test databases
+        run: rm -f /tmp/agro_test_*.sqlite
+      - name: Backend test suite
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:////tmp/agro_test_ci.sqlite
+          JWT_SECRET_KEY: ci-test-secret-key-0123456789abcdef
+          SECRET_KEY: ci-test-secret-key-0123456789abcdef
+        run: python -m pytest tests -q
+
+  ml-tests:
+    name: ML artifact tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements-inference.txt
+            ml/requirements-ml.txt
+      - name: Install dependencies
+        run: |
+          pip install -r backend/requirements-inference.txt -r ml/requirements-ml.txt pytest
+      - name: ML tests
+        run: python -m pytest ml/tests -q
+
+  migrations:
+    name: Alembic migrations (SQLite + PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: agro
+          POSTGRES_PASSWORD: agro
+          POSTGRES_DB: agro_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agro" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+      - name: "SQLite: fresh upgrade + downgrade check"
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:////tmp/agro_mig_ci.sqlite
+          JWT_SECRET_KEY: ci-test-secret-key-0123456789abcdef
+          SECRET_KEY: ci-test-secret-key-0123456789abcdef
+        run: |
+          python - <<'PY'
+          import os
+          from app import create_app, db
+          from flask_migrate import Migrate, upgrade, downgrade
+          app = create_app()
+          Migrate(app, db)
+          with app.app_context():
+              upgrade()
+              heads = db.session.execute(db.text("SELECT version_num FROM alembic_version")).fetchall()
+              print("heads:", heads)
+              downgrade(revision="base")
+              upgrade()
+          PY
+      - name: "PostgreSQL: upgrade head"
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://agro:agro@localhost:5432/agro_test
+          JWT_SECRET_KEY: ci-test-secret-key-0123456789abcdef
+          SECRET_KEY: ci-test-secret-key-0123456789abcdef
+        run: |
+          python - <<'PY'
+          from app import create_app, db
+          from flask_migrate import Migrate, upgrade
+          app = create_app()
+          Migrate(app, db)
+          with app.app_context():
+              upgrade()
+              n = db.session.execute(db.text(
+                  "SELECT count(*) FROM information_schema.tables "
+                  "WHERE table_schema='public'")).scalar()
+              print("public tables:", n)
+              assert n >= 6
+          PY
+
+  docker-build:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f backend/Dockerfile -t agro-api:ci .
+
+  secrets-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan for committed secrets
+        run: |
+          # block obvious secret material in tracked files
+          ! git grep -nIE '(-----BEGIN (RSA|OPENSSH|EC) PRIVATE KEY|AKIA[0-9A-Z]{16}|sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{30,})' -- . ':!docs' ':!*.md' || (echo "possible secret found" && exit 1)

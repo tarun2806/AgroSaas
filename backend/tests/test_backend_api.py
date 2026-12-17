@@ -78,6 +78,32 @@ def test_me(ctx):
     assert ctx.get("/api/auth/me").status_code == 401
 
 
+def test_change_password(ctx):
+    email = f"pw{uuid.uuid4().hex[:8]}@test.com"
+    assert ctx.post("/api/auth/register", json={
+        "email": email, "password": "oldpassword1", "full_name": "Pw"}).status_code == 201
+    r = ctx.post("/api/auth/login", json={"email": email, "password": "oldpassword1"})
+    tok = r.get_json()["access_token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    # wrong current password
+    assert ctx.post("/api/auth/change-password", headers=h, json={
+        "current_password": "nope", "new_password": "newpassword1"}).status_code == 400
+    # too short
+    assert ctx.post("/api/auth/change-password", headers=h, json={
+        "current_password": "oldpassword1", "new_password": "short"}).status_code == 400
+    # success
+    assert ctx.post("/api/auth/change-password", headers=h, json={
+        "current_password": "oldpassword1", "new_password": "newpassword1"}).status_code == 200
+    assert ctx.post("/api/auth/login", json={"email": email, "password": "newpassword1"}).status_code == 200
+    assert ctx.post("/api/auth/change-password", json={}).status_code == 401
+
+
+def test_logout_and_register_page(ctx):
+    assert ctx.post("/api/auth/logout").status_code == 200
+    assert ctx.get("/register").status_code == 200
+    assert ctx.get("/login").status_code == 200
+
+
 # ---------- farms CRUD + IDOR ----------
 
 def test_farm_crud_own(ctx):
@@ -127,6 +153,72 @@ def test_crop_crud(ctx):
     assert any(c["crop_name"] == "Wheat" for c in crops)
     # user2 cannot see user1's crops
     assert ctx.get(f"/api/farms/{fid}/crops", headers=H(ctx, ctx._t2)).status_code == 404
+
+
+def test_crop_update_delete(ctx):
+    fid = ctx._ids["f1"]
+    r = ctx.post(f"/api/farms/{fid}/crops", headers=H(ctx),
+                 json={"crop_name": "Maize", "status": "growing"})
+    cid = r.get_json()["id"]
+    # update own crop
+    r = ctx.patch(f"/api/farms/{fid}/crops/{cid}", headers=H(ctx),
+                  json={"status": "harvested", "crop_name": "Maize Hybrid"})
+    assert r.status_code == 200
+    assert r.get_json()["status"] == "harvested"
+    # user2 cannot update or delete user1's crop
+    assert ctx.patch(f"/api/farms/{fid}/crops/{cid}", headers=H(ctx, ctx._t2),
+                     json={"status": "x"}).status_code == 404
+    assert ctx.delete(f"/api/farms/{fid}/crops/{cid}", headers=H(ctx, ctx._t2)).status_code == 404
+    # invalid crop id
+    assert ctx.patch(f"/api/farms/{fid}/crops/not-a-uuid", headers=H(ctx),
+                     json={"status": "x"}).status_code == 404
+    # delete own crop
+    assert ctx.delete(f"/api/farms/{fid}/crops/{cid}", headers=H(ctx)).status_code == 200
+    assert ctx.delete(f"/api/farms/{fid}/crops/{cid}", headers=H(ctx)).status_code == 404
+
+
+def test_farm_area_rejects_nonfinite(ctx):
+    """NaN/Infinity total_area must be rejected (NaN <= 0 is False)."""
+    for bad in ("nan", "NaN", "inf", "-inf", "Infinity"):
+        r = ctx.post("/api/farms/", headers=H(ctx),
+                     json={"name": "BadArea", "total_area": bad})
+        assert r.status_code == 400, bad
+    fid = ctx._ids["f1"]
+    assert ctx.patch(f"/api/farms/{fid}", headers=H(ctx),
+                     json={"total_area": "nan"}).status_code == 400
+    assert ctx.patch(f"/api/farms/{fid}", headers=H(ctx),
+                     json={"total_area": "inf"}).status_code == 400
+
+
+def test_farm_coordinates_validation(ctx):
+    r = ctx.post("/api/farms/", headers=H(ctx), json={
+        "name": "CoordFarm", "latitude": 12.97, "longitude": 77.59})
+    assert r.status_code == 201
+    fid = r.get_json()["id"]
+    assert ctx.get(f"/api/farms/{fid}", headers=H(ctx)).get_json()["latitude"] == 12.97
+    assert ctx.post("/api/farms/", headers=H(ctx), json={
+        "name": "BadCoord", "latitude": 999}).status_code == 400
+
+
+def test_ready_endpoint(ctx):
+    r = ctx.get("/ready")
+    assert r.status_code in (200, 503)
+    d = r.get_json()
+    assert "ready" in d and "checks" in d
+    assert d["checks"]["db"] == "connected"
+    assert d["checks"]["ml"] in ("available", "unavailable")
+
+
+def test_history_normalizes_legacy_pest_type(ctx):
+    # use u2 so u1's history fixture in other tests is unaffected
+    with ctx._app.app_context():
+        u2 = User.query.filter_by(email="u2@test.com").first()
+        db.session.add(PredictionHistory(
+            user_id=u2.id, prediction_type="pest",
+            inputs={}, result="Tomato___Early_blight"))
+        db.session.commit()
+    rows = ctx.get("/api/history/", headers=H(ctx, ctx._t2)).get_json()
+    assert any(x["type"] == "disease" for x in rows)
 
 
 # ---------- sensors ----------

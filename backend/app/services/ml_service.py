@@ -29,6 +29,11 @@ DISEASE_TEST_METRICS = ARTIFACTS_DIR / "plant_disease" / "test_metrics.json"
 
 IMAGE_SIZE = 160  # must match ml/plant_disease/config.py
 
+# Locally packaged MobileNetV3Small ImageNet backbone weights — avoids any
+# runtime download from the keras CDN (required for offline/reproducible deploys).
+BACKBONE_WEIGHTS = (ARTIFACTS_DIR / "plant_disease" / "backbone" /
+                    "mobilenet_v3_small_imagenet.h5")
+
 _lock = threading.Lock()
 _yield_bundle = None
 _disease = None
@@ -83,9 +88,12 @@ def _load_disease():
                     if not p.exists():
                         raise ModelUnavailable(f"disease artifact missing: {p}")
                 import joblib
+                if not BACKBONE_WEIGHTS.exists():
+                    raise ModelUnavailable(
+                        f"backbone weights missing: {BACKBONE_WEIGHTS}")
                 import tensorflow as tf
                 backbone = tf.keras.applications.MobileNetV3Small(
-                    weights="imagenet", include_top=False,
+                    weights=str(BACKBONE_WEIGHTS), include_top=False,
                     input_shape=(IMAGE_SIZE, IMAGE_SIZE, 3),
                     classifier_activation=None)
                 head = joblib.load(DISEASE_HEAD)

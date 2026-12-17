@@ -112,22 +112,39 @@ class WeatherService:
             raise WeatherUnavailable("provider returned invalid JSON")
 
     # ---------- public API ----------
-    def get_current(self, location):
-        """Current observations. Returns dict with available=True/False."""
+    def _geo_params(self, location, lat, lon):
+        """Returns (cache_key_fragment, request params) or (None, None)."""
+        if lat is not None and lon is not None:
+            try:
+                lat, lon = float(lat), float(lon)
+            except (TypeError, ValueError):
+                return None, None
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                return None, None
+            return f"{lat:.3f},{lon:.3f}", {'lat': lat, 'lon': lon}
         location = (location or '').strip()
         if not location or len(location) > 100:
+            return None, None
+        return location.lower(), {'q': f"{location},IN"}
+
+    def get_current(self, location=None, lat=None, lon=None):
+        """Current observations. Returns dict with available=True/False."""
+        frag, params = self._geo_params(location, lat, lon)
+        if frag is None:
             return {"available": False, "status": "invalid_location"}
-        key = f"weather:current:{location.lower()}"
+        location = frag
+        key = f"weather:current:{frag}"
         cached = self._cache_get(key)
         if cached:
             return cached
         try:
-            raw = self._request(CURRENT_URL, {'q': f"{location},IN"})
+            raw = self._request(CURRENT_URL, params)
         except WeatherUnavailable as e:
             logger.warning("current weather unavailable for %r: %s", location, e)
             return {"available": False, "status": "unavailable",
                     "reason": str(e), "location": location}
         main = raw.get('main') or {}
+        # 'location' here is the cache fragment (lowercased name or "lat,lon")
         wind = raw.get('wind') or {}
         weather = (raw.get('weather') or [{}])[0]
         rain = raw.get('rain') or {}
@@ -154,17 +171,18 @@ class WeatherService:
         self._cache_set(key, result, CACHE_TTL_SECONDS)
         return result
 
-    def get_forecast(self, location, days=5):
+    def get_forecast(self, location=None, days=5, lat=None, lon=None):
         """Daily-aggregated forecast (observation vs forecast clearly split)."""
-        location = (location or '').strip()
-        if not location or len(location) > 100:
+        frag, params = self._geo_params(location, lat, lon)
+        if frag is None:
             return {"available": False, "status": "invalid_location"}
-        key = f"weather:forecast:{location.lower()}"
+        location = frag
+        key = f"weather:forecast:{frag}"
         cached = self._cache_get(key)
         if cached:
             return cached
         try:
-            raw = self._request(FORECAST_URL, {'q': f"{location},IN", 'cnt': 40})
+            raw = self._request(FORECAST_URL, {**params, 'cnt': 40})
         except WeatherUnavailable as e:
             logger.warning("forecast unavailable for %r: %s", location, e)
             return {"available": False, "status": "unavailable",

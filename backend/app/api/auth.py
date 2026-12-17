@@ -105,5 +105,40 @@ def me():
         "id": str(user.id),
         "email": user.email,
         "full_name": user.full_name,
+        "role": user.role or "farmer",
         "created_at": user.created_at.isoformat() if user.created_at else None,
     }), 200
+
+
+@auth_bp.route('/change-password', methods=['POST'])
+@jwt_required()
+def change_password():
+    try:
+        uid = uuid.UUID(str(get_jwt_identity()))
+    except (ValueError, TypeError):
+        return jsonify({"error": "invalid token identity"}), 401
+    user = User.query.get(uid)
+    if user is None:
+        return jsonify({"error": "user not found"}), 404
+
+    data = request.get_json(silent=True) or {}
+    current = data.get('current_password')
+    new = data.get('new_password')
+    if not current or not check_password_hash(user.password_hash, current):
+        return jsonify({"error": "current password is incorrect"}), 400
+    if not isinstance(new, str) or len(new) < 8:
+        return jsonify({"error": "new password must be at least 8 characters"}), 400
+    if new == current:
+        return jsonify({"error": "new password must differ from current password"}), 400
+
+    user.password_hash = generate_password_hash(new, method="pbkdf2:sha256")
+    db.session.commit()
+    return jsonify({"message": "password updated"}), 200
+
+
+@auth_bp.route('/logout', methods=['POST'])
+def logout():
+    """Stateless JWT: the server cannot revoke tokens. Clients must discard
+    the stored token; this endpoint exists for API completeness and future
+    token-denylist support."""
+    return jsonify({"message": "logged out — discard the client token"}), 200

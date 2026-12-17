@@ -1,0 +1,11 @@
+# ML inference runtime — installed alongside requirements.txt in production
+# (Render buildCommand, backend/Dockerfile). Versions match the verified
+# training/inference environment (venv_agro, Python 3.9/3.11 compatible).
+# Training-only deps stay in requirements-local.txt / ml/requirements-ml.txt.
+numpy==1.26.4
+pandas==2.3.3
+scipy==1.13.1
+scikit-learn==1.6.1
+joblib==1.5.3
+pillow==11.3.0
+tensorflow==2.16.2

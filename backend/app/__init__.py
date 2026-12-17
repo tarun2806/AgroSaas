@@ -35,6 +35,7 @@ def create_app(config_class=Config):
     from .api.home import home_bp
     from .api.farms import farms_bp
     from .api.weather import weather_bp
+    from .api.recommendations import recommendations_bp
 
     from .api.ml import ml_bp
     app.register_blueprint(home_bp)
@@ -44,6 +45,7 @@ def create_app(config_class=Config):
     app.register_blueprint(sensors_bp, url_prefix='/api/sensors')
     app.register_blueprint(history_bp, url_prefix='/api/history')
     app.register_blueprint(weather_bp, url_prefix='/api/weather')
+    app.register_blueprint(recommendations_bp, url_prefix='/api/recommendations')
 
     # Error Handlers
     @app.errorhandler(404)
@@ -113,6 +115,24 @@ def create_app(config_class=Config):
             app.logger.error(f"Health check DB error (transient drop): {e}")
             
         return jsonify(status), 200 if status["status"] == "ok" else 503
+
+    @app.route('/ready')
+    def ready_check():
+        """Readiness probe: DB must be reachable. ML/IoT are optional
+        components and do not gate readiness (reported as info only)."""
+        from .services.ml_service import YIELD_BUNDLE, DISEASE_HEAD
+
+        checks = {"db": "disconnected"}
+        try:
+            db.session.execute(db.text('SELECT 1'))
+            checks["db"] = "connected"
+        except Exception as e:
+            app.logger.error(f"Ready check DB error: {e}")
+
+        checks["ml"] = ("available" if (YIELD_BUNDLE.exists() and DISEASE_HEAD.exists())
+                        else "unavailable")
+        ok = checks["db"] == "connected"
+        return jsonify({"ready": ok, "checks": checks}), 200 if ok else 503
 
     @app.route('/metrics')
     def metrics():

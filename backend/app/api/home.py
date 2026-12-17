@@ -9,3 +9,7 @@ def index():
 @home_bp.route('/login')
 def login():
     return render_template('v2/login.html')
+
+@home_bp.route('/register')
+def register():
+    return render_template('v2/register.html')

@@ -7,6 +7,7 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from ..models import db, Farm, CropRecord, SensorData, Sensor
 from datetime import datetime
+import math
 import uuid
 
 farms_bp = Blueprint('farms', __name__)
@@ -26,6 +27,8 @@ def _farm_dict(f):
         "location": f.location,
         "total_area": f.total_area,
         "soil_type": f.soil_type,
+        "latitude": f.latitude,
+        "longitude": f.longitude,
         "crop_count": len(f.crop_records),
     }
 
@@ -65,10 +68,20 @@ def create_farm():
     if farm.total_area is not None:
         try:
             farm.total_area = float(farm.total_area)
-            if farm.total_area <= 0:
+            if not math.isfinite(farm.total_area) or farm.total_area <= 0:
                 raise ValueError
         except (TypeError, ValueError):
             return jsonify({"error": "total_area must be a positive number"}), 400
+
+    for coord in ('latitude', 'longitude'):
+        if data.get(coord) not in (None, ''):
+            try:
+                val = float(data[coord])
+                if not math.isfinite(val) or not (-90 <= val <= 90 if coord == 'latitude' else -180 <= val <= 180):
+                    raise ValueError
+                setattr(farm, coord, val)
+            except (TypeError, ValueError):
+                return jsonify({"error": f"{coord} must be a valid coordinate"}), 400
 
     db.session.add(farm)
     db.session.commit()
@@ -108,10 +121,22 @@ def update_farm(farm_id):
     if 'total_area' in data:
         try:
             farm.total_area = float(data['total_area'])
-            if farm.total_area <= 0:
+            if not math.isfinite(farm.total_area) or farm.total_area <= 0:
                 raise ValueError
         except (TypeError, ValueError):
             return jsonify({"error": "total_area must be a positive number"}), 400
+    for coord in ('latitude', 'longitude'):
+        if coord in data:
+            if data[coord] in (None, ''):
+                setattr(farm, coord, None)
+                continue
+            try:
+                val = float(data[coord])
+                if not math.isfinite(val) or not (-90 <= val <= 90 if coord == 'latitude' else -180 <= val <= 180):
+                    raise ValueError
+                setattr(farm, coord, val)
+            except (TypeError, ValueError):
+                return jsonify({"error": f"{coord} must be a valid coordinate"}), 400
     db.session.commit()
     return jsonify(_farm_dict(farm)), 200
 
@@ -173,3 +198,57 @@ def create_crop(farm_id):
     db.session.commit()
     return jsonify({"id": str(crop.id), "crop_name": crop.crop_name,
                     "status": crop.status}), 201
+
+
+def _get_owned_crop(farm_id, crop_id):
+    """Return (crop, error_response). Exactly one is non-None."""
+    farm = _get_owned_farm(farm_id)
+    if farm is None:
+        return None, (jsonify({"error": "farm not found"}), 404)
+    try:
+        crop = CropRecord.query.get(uuid.UUID(str(crop_id)))
+    except (ValueError, TypeError, AttributeError):
+        crop = None
+    if crop is None or crop.farm_id != farm.id:
+        return None, (jsonify({"error": "crop not found"}), 404)
+    return crop, None
+
+
+@farms_bp.route('/<farm_id>/crops/<crop_id>', methods=['PATCH'])
+@jwt_required()
+def update_crop(farm_id, crop_id):
+    crop, err = _get_owned_crop(farm_id, crop_id)
+    if err:
+        return err
+    data = request.get_json(silent=True) or {}
+    if 'crop_name' in data:
+        crop_name = str(data['crop_name']).strip()
+        if not crop_name or len(crop_name) > 100:
+            return jsonify({"error": "crop_name must be 1-100 chars"}), 400
+        crop.crop_name = crop_name
+    if 'planting_date' in data:
+        if data['planting_date'] in (None, ''):
+            crop.planting_date = None
+        else:
+            try:
+                crop.planting_date = datetime.fromisoformat(
+                    str(data['planting_date']).replace('Z', '+00:00'))
+            except ValueError:
+                return jsonify({"error": "planting_date must be ISO-8601"}), 400
+    if 'status' in data:
+        crop.status = str(data['status'])[:50] or 'growing'
+    db.session.commit()
+    return jsonify({"id": str(crop.id), "crop_name": crop.crop_name,
+                    "planting_date": crop.planting_date.isoformat() if crop.planting_date else None,
+                    "status": crop.status}), 200
+
+
+@farms_bp.route('/<farm_id>/crops/<crop_id>', methods=['DELETE'])
+@jwt_required()
+def delete_crop(farm_id, crop_id):
+    crop, err = _get_owned_crop(farm_id, crop_id)
+    if err:
+        return err
+    db.session.delete(crop)
+    db.session.commit()
+    return jsonify({"message": "crop deleted"}), 200

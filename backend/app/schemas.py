@@ -10,7 +10,7 @@ class UserSchema(ma.SQLAlchemyAutoSchema):
         load_instance = True
         exclude = ("id", "password_hash", "created_at", "farms")
     email = fields.Email(required=True)
-    password = fields.String(required=True, load_only=True, validate=validate.Length(min=6))
+    password = fields.String(required=True, load_only=True, validate=validate.Length(min=8))
 
 class FarmSchema(ma.SQLAlchemyAutoSchema):
     class Meta:

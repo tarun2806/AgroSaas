@@ -170,6 +170,39 @@ def test_yield_predict_rejects_negative_lag(client):
     assert r.status_code == 400
 
 
+def test_yield_predict_rejects_nonfinite_lag(client):
+    """NaN/Infinity lags must be rejected — they are not valid JSON/JSONB."""
+    for bad in ("nan", "NaN", "inf", "-inf", "Infinity"):
+        r = client.post("/api/ml/crop-yield/predict", headers=_h(client), json={
+            "crop": "Rice", "state": "Punjab", "season": "Kharif",
+            "crop_year": 2020, "yield_lag1": bad})
+        assert r.status_code == 400, bad
+
+
+def test_yield_history_lags_are_json_safe(client):
+    """Missing lags must persist as null, never NaN (PostgreSQL JSONB rejects NaN)."""
+    import json
+    r = client.post("/api/ml/crop-yield/predict", headers=_h(client), json={
+        "crop": "Maize", "state": "Madhya Pradesh", "season": "Kharif",
+        "crop_year": 2019})
+    assert r.status_code == 200
+    expected_result = str(r.get_json()["predicted_yield"])
+    with client._app.app_context():
+        # raw SQL: UUID columns on SQLite make ORM filtering brittle here
+        row = db.session.execute(db.text(
+            "SELECT inputs FROM prediction_history "
+            "WHERE prediction_type='yield' AND result=:res "
+            "ORDER BY created_at DESC LIMIT 1"),
+            {"res": expected_result}).fetchone()
+        assert row is not None, "prediction history row missing"
+        inputs = json.loads(row[0])
+        lags = inputs["lags"]
+        # every missing lag must be null; nothing may be NaN/inf
+        for v in lags.values():
+            assert v is None or (isinstance(v, float) and v == v and abs(v) != float("inf"))
+        json.dumps(inputs)  # must not raise
+
+
 # ---------- plant disease ----------
 
 def test_disease_rejects_missing_image(client):
@@ -211,3 +244,11 @@ def test_disease_real_inference(client):
     assert d["status"] == "disease_detected"
     assert 0.0 <= d["confidence"] <= 1.0
     assert d["model_version"] == "v1"
+    # history must classify this as "disease", not legacy "pest"
+    with client._app.app_context():
+        row = db.session.execute(db.text(
+            "SELECT prediction_type FROM prediction_history "
+            "WHERE result=:res ORDER BY created_at DESC LIMIT 1"),
+            {"res": d["predicted_class"]}).fetchone()
+        assert row is not None
+        assert row[0] == "disease"

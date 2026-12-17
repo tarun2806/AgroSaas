@@ -2,8 +2,10 @@ services:
   - type: web
     name: agro-flask-api
     runtime: python
-    buildCommand: "cd backend && pip install -r requirements.txt && flask db upgrade"
-    startCommand: "cd backend && gunicorn run:app --workers=1 --threads=2 --timeout=120 -b 0.0.0.0:$PORT"
+    buildCommand: "cd backend && pip install -r requirements.txt -r requirements-inference.txt"
+    # Migrations run at container start (env vars incl. DATABASE_URL are
+    # guaranteed here; Render build-time env may lack the DB connection).
+    startCommand: "cd backend && flask db upgrade && gunicorn run:app --workers=1 --threads=2 --timeout=120 -b 0.0.0.0:$PORT"
     envVars:
       - key: FLASK_APP
         value: run.py

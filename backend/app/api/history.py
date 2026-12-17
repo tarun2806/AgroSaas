@@ -24,7 +24,9 @@ def get_history():
     for record in history:
         results.append({
             "id": str(record.id),
-            "type": record.prediction_type,
+            # legacy disease predictions were stored as "pest" — normalize
+            "type": ("disease" if record.prediction_type == "pest"
+                     else record.prediction_type),
             "inputs": record.inputs,
             "result": record.result,
             "confidence": record.confidence,

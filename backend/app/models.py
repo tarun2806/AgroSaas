@@ -12,6 +12,7 @@ class User(db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(128), nullable=False)
     full_name = db.Column(db.String(100))
+    role = db.Column(db.String(20), default='farmer')  # farmer | admin
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     farms = db.relationship('Farm', backref='owner', lazy=True)
 
@@ -23,6 +24,8 @@ class Farm(db.Model):
     location = db.Column(db.String(200))
     total_area = db.Column(db.Float)
     soil_type = db.Column(db.String(50))
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
     crop_records = db.relationship('CropRecord', backref='farm', lazy=True)
 
 class CropRecord(db.Model):
@@ -81,8 +84,24 @@ class PredictionHistory(db.Model):
     __tablename__ = 'prediction_history'
     id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = db.Column(UUID(as_uuid=True), db.ForeignKey('users.id'), nullable=False, index=True)
-    prediction_type = db.Column(db.String(20)) # 'yield' or 'pest'
+    prediction_type = db.Column(db.String(20)) # 'yield' or 'disease' ('pest' = legacy)
     inputs = db.Column(db.JSON)
     result = db.Column(db.String(200))
     confidence = db.Column(db.Float)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class WeatherSnapshot(db.Model):
+    """Persisted weather observation per farm — audit trail for the
+    recommendations engine. Written on successful provider fetches only."""
+    __tablename__ = 'weather_snapshots'
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    farm_id = db.Column(UUID(as_uuid=True), db.ForeignKey('farms.id'),
+                        nullable=True, index=True)
+    user_id = db.Column(UUID(as_uuid=True), db.ForeignKey('users.id'),
+                        nullable=False, index=True)
+    location = db.Column(db.String(200))
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
+    payload = db.Column(db.JSON)          # full provider-normalized response
+    fetched_at = db.Column(db.DateTime, default=datetime.utcnow)

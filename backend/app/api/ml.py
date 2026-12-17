@@ -8,6 +8,7 @@ Endpoints (all JWT-protected):
 from __future__ import annotations
 
 import logging
+import math
 import time
 import uuid
 from collections import defaultdict, deque
@@ -15,6 +16,7 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
+from prometheus_client import Counter, Histogram
 
 from ..models import db, PredictionHistory
 from ..services.ml_service import (ModelUnavailable, get_yield_predictor,
@@ -22,6 +24,17 @@ from ..services.ml_service import (ModelUnavailable, get_yield_predictor,
 
 ml_bp = Blueprint("ml", __name__)
 logger = logging.getLogger("AgroSaaS-ML-API")
+
+# --- ML observability (exposed via /metrics) ---
+PREDICTIONS = Counter(
+    "agrosaas_predictions_total",
+    "ML predictions served", ["model", "kind", "status"])
+INFERENCE_LATENCY = Histogram(
+    "agrosaas_inference_seconds",
+    "Model inference latency", ["model"])
+HISTORY_FAILURES = Counter(
+    "agrosaas_history_write_failures_total",
+    "Prediction-history persistence failures", ["kind"])
 
 # --- lightweight per-user rate limit (in-memory, sliding window) ---
 RATE_LIMIT = 30          # requests
@@ -113,8 +126,8 @@ def yield_predict():
         else:
             try:
                 lags[f] = float(v)
-                if lags[f] < 0:
-                    errors[f] = "must be >= 0"
+                if not math.isfinite(lags[f]) or lags[f] < 0:
+                    errors[f] = "must be a finite number >= 0"
             except (TypeError, ValueError):
                 errors[f] = "must be a number"
     if errors:
@@ -122,11 +135,17 @@ def yield_predict():
 
     record = {"Crop": crop, "State": state, "Season": season,
               "Crop_Year": year, **lags}
+    t0 = time.time()
     try:
         pred = svc["predict"](record)
     except Exception as e:
+        PREDICTIONS.labels(model="crop_yield", kind="yield",
+                           status="error").inc()
         logger.error("yield inference failed: %s", e, exc_info=True)
         return _err("inference failed", 500)
+    INFERENCE_LATENCY.labels(model="crop_yield").observe(time.time() - t0)
+    PREDICTIONS.labels(model="crop_yield", kind="yield",
+                       status="ok").inc()
 
     meta = svc["meta"]
     resp = {
@@ -155,10 +174,16 @@ def yield_predict():
             db.session.add(PredictionHistory(
                 user_id=uuid.UUID(str(user_id)), prediction_type="yield",
                 inputs={"crop": crop, "state": state, "season": season,
-                        "crop_year": year, "lags": lags},
+                        "crop_year": year,
+                        # NaN is not valid JSON (breaks PostgreSQL JSONB) —
+                        # store null for missing lags instead.
+                        "lags": {k: (None if isinstance(v, float) and
+                                     math.isnan(v) else v)
+                                 for k, v in lags.items()}},
                 result=str(round(pred, 4))))
             db.session.commit()
         except Exception as e:
+            HISTORY_FAILURES.labels(kind="yield").inc()
             logger.warning("history write failed: %s", e)
             db.session.rollback()
     return jsonify(resp), 200
@@ -185,16 +210,26 @@ def disease_predict():
     if not data:
         return _err("empty image file", 400)
 
+    t0 = time.time()
     try:
         result = predict_disease_image(data)
     except ValueError as e:
+        PREDICTIONS.labels(model="plant_disease", kind="disease",
+                           status="invalid_input").inc()
         return _err(str(e), 400)
     except ModelUnavailable as e:
+        PREDICTIONS.labels(model="plant_disease", kind="disease",
+                           status="unavailable").inc()
         logger.error("disease model unavailable: %s", e)
         return _err("prediction service unavailable", 503)
     except Exception as e:
+        PREDICTIONS.labels(model="plant_disease", kind="disease",
+                           status="error").inc()
         logger.error("disease inference failed: %s", e, exc_info=True)
         return _err("inference failed", 500)
+    INFERENCE_LATENCY.labels(model="plant_disease").observe(time.time() - t0)
+    PREDICTIONS.labels(model="plant_disease", kind="disease",
+                       status="ok").inc()
 
     cls = result["predicted_class"]
     plant, _, disease = cls.partition("___")
@@ -219,11 +254,12 @@ def disease_predict():
 
     try:
         db.session.add(PredictionHistory(
-            user_id=uuid.UUID(str(user_id)), prediction_type="pest",
+            user_id=uuid.UUID(str(user_id)), prediction_type="disease",
             inputs={"filename": f.filename, "size_bytes": len(data)},
             result=cls, confidence=result["top_k"][0]["confidence"]))
         db.session.commit()
     except Exception as e:
+        HISTORY_FAILURES.labels(kind="disease").inc()
         logger.warning("history write failed: %s", e)
         db.session.rollback()
     return jsonify(resp), 200
