@@ -17,7 +17,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import get_jwt_identity, jwt_required
+from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from prometheus_client import Counter, Histogram
 
 from ..models import db, PredictionHistory
@@ -67,6 +67,18 @@ def _rate_limited(user_key: str) -> bool:
 
 def _err(msg, code=400):
     return jsonify({"error": msg}), code
+
+
+def _is_demo() -> bool:
+    """True when the current request carries the read-only demo claim.
+
+    Demo identities may run inference but must never persist
+    PredictionHistory or mutate any other state.
+    """
+    try:
+        return bool((get_jwt() or {}).get("demo"))
+    except RuntimeError:
+        return False
 
 
 @ml_bp.route("/crop-yield/options", methods=["GET"])
@@ -241,7 +253,7 @@ def yield_predict():
     }
 
     user_id = get_jwt_identity()
-    if user_id:
+    if user_id and not _is_demo():
         try:
             db.session.add(PredictionHistory(
                 user_id=uuid.UUID(str(user_id)), prediction_type="yield",
@@ -324,14 +336,15 @@ def disease_predict():
         ],
     }
 
-    try:
-        db.session.add(PredictionHistory(
-            user_id=uuid.UUID(str(user_id)), prediction_type="disease",
-            inputs={"filename": f.filename, "size_bytes": len(data)},
-            result=cls, confidence=result["top_k"][0]["confidence"]))
-        db.session.commit()
-    except Exception as e:
-        HISTORY_FAILURES.labels(kind="disease").inc()
-        logger.warning("history write failed: %s", e)
-        db.session.rollback()
+    if not _is_demo():
+        try:
+            db.session.add(PredictionHistory(
+                user_id=uuid.UUID(str(user_id)), prediction_type="disease",
+                inputs={"filename": f.filename, "size_bytes": len(data)},
+                result=cls, confidence=result["top_k"][0]["confidence"]))
+            db.session.commit()
+        except Exception as e:
+            HISTORY_FAILURES.labels(kind="disease").inc()
+            logger.warning("history write failed: %s", e)
+            db.session.rollback()
     return jsonify(resp), 200

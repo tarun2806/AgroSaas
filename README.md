@@ -200,7 +200,7 @@ The ML API includes the following capabilities (subject to the configured model 
 
 Protected API requests require a valid JWT in the `Authorization: Bearer <token>` header. The browser experience may provide a demo entry point, but that does not make protected API routes public or remove the need for endpoint-level authorization.
 
-The demo session (`GET /`) receives a server-minted JWT for a built-in `demo@agrosaas.local` identity whose password is unknowable. The token carries a signed `demo` claim and is **read-only**: every non-GET request under `/api/` is rejected with `403` for demo tokens, so the shared demo account cannot create or modify farms, sensors, credentials, or prediction history. Login-issued tokens never carry the claim and are unaffected.
+The demo session (`GET /`) receives a server-minted JWT for a built-in `demo@agrosaas.local` identity. The account is exclusively system-owned: registration refuses the reserved email, login rejects the `demo` role, and token issuance fails closed unless the account carries the system marker. The token carries a signed `demo` claim and is **read-only**: every non-GET request under `/api/` is rejected with `403` for demo tokens — except the two ML inference endpoints (`POST /api/ml/crop-yield/predict`, `POST /api/ml/plant-disease/predict`), which run full input validation but persist no `PredictionHistory` or any other record for demo identities. Login-issued tokens never carry the claim and are unaffected.
 
 For exact request and response schemas, inspect the API route implementations and schema definitions in `backend/app/api/` and `backend/app/schemas.py`.
 

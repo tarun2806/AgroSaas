@@ -96,9 +96,16 @@ def create_app(config_class=Config):
     # (GET /) carry a signed "demo" claim. Every non-safe method under
     # /api/ is rejected for those tokens so the shared demo account cannot
     # mutate farms, sensors, credentials, prediction history, or any other
-    # state. The signature is verified here only to inspect claims; views
-    # still enforce jwt_required, so missing/invalid tokens fall through to
-    # the normal 401 path. Login-issued tokens never carry the claim.
+    # state — except the two inference endpoints, which perform no
+    # persistence for demo identities (ml.py skips PredictionHistory).
+    # The signature is verified here only to inspect claims; views still
+    # enforce jwt_required, so missing/invalid tokens fall through to the
+    # normal 401 path. Login-issued tokens never carry the claim.
+    _DEMO_ALLOWED_POSTS = frozenset({
+        "/api/ml/crop-yield/predict",
+        "/api/ml/plant-disease/predict",
+    })
+
     @app.before_request
     def demo_read_only_guard():
         if request.method in {"GET", "HEAD", "OPTIONS"}:
@@ -111,7 +118,7 @@ def create_app(config_class=Config):
             return None  # invalid/expired token -> jwt_required returns 401
         # returns (jwt_header, jwt_data); absent optional token -> None
         claims = verified[1] if verified else {}
-        if claims.get("demo"):
+        if claims.get("demo") and request.path not in _DEMO_ALLOWED_POSTS:
             return jsonify({"error": "demo account is read-only"}), 403
         return None
 

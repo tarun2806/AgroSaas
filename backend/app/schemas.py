@@ -8,7 +8,9 @@ class UserSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = User
         load_instance = True
-        exclude = ("id", "password_hash", "created_at", "farms")
+        # role is system-assigned only (demo marker, future admin) — never
+        # client-settable via registration
+        exclude = ("id", "password_hash", "created_at", "farms", "role")
     email = fields.Email(required=True)
     password = fields.String(required=True, load_only=True, validate=validate.Length(min=8))
 

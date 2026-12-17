@@ -402,13 +402,19 @@ const IS_DEMO = (() => {
     return payload.demo === true;
   } catch (e) { return false; }
 })();
+/* Demo identities may run inference (no persistence server-side) but every
+   other write is rejected — mirror the API policy here. */
+const DEMO_ALLOWED_POSTS = new Set([
+  '/api/ml/crop-yield/predict',
+  '/api/ml/plant-disease/predict',
+]);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtNum = (v, d=2) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toFixed(d);
 
 async function api(path, opts = {}) {
   const method = (opts.method || 'GET').toUpperCase();
-  if (IS_DEMO && method !== 'GET') {
+  if (IS_DEMO && method !== 'GET' && !DEMO_ALLOWED_POSTS.has(path)) {
     const err = new Error('demo account is read-only'); err.status = 403; throw err;
   }
   const headers = { ...(opts.headers || {}) };
@@ -559,7 +565,6 @@ $('#diseaseBtn').addEventListener('click', async () => {
   const btn = $('#diseaseBtn'); btn.disabled = true;
   btn.querySelector('span').textContent = 'Analyzing…';
   try {
-    if (IS_DEMO) { toast('demo account is read-only', false); return; }
     const fd = new FormData(); fd.append('image', diseaseFile);
     const headers = TOKEN ? { 'Authorization': 'Bearer ' + TOKEN } : {};
     const r = await fetch('/api/ml/plant-disease/predict', { method:'POST', headers, body: fd });

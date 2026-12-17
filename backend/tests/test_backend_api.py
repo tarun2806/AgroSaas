@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import base64
-import io
 import json
 import os
 import re
@@ -339,8 +338,6 @@ def test_demo_cannot_login(ctx):
     ("patch",  "/api/sensors/{sid}",           {"status": "inactive"}),
     ("delete", "/api/sensors/{sid}",           None),
     ("post",   "/api/sensors/data",            {"farm_id": "{f1}", "temperature": 25}),
-    ("post",   "/api/ml/crop-yield/predict",   {"crop": "Rice", "state": "Karnataka",
-                                              "season": "Kharif", "crop_year": 2024}),
     ("post",   "/api/auth/change-password",    {"current_password": "x",
                                               "new_password": "newpassword1"}),
 ])
@@ -356,12 +353,95 @@ def test_demo_writes_rejected(ctx, demo_token, method, path, payload):
     assert r.get_json()["error"] == "demo account is read-only"
 
 
-def test_demo_disease_predict_rejected(ctx, demo_token):
+def _history_count(app):
+    with app.app_context():
+        return PredictionHistory.query.count()
+
+
+def test_demo_yield_predict_allowed_no_history(ctx, demo_token):
+    """Demo may run yield inference; it must persist zero records."""
+    h = _demo_h(demo_token)
+    opts = ctx.get("/api/ml/crop-yield/options", headers=h).get_json()["supported"]
+    before = _history_count(ctx._app)
+    r = ctx.post("/api/ml/crop-yield/predict", headers=h, json={
+        "crop": opts["crops"][0], "state": opts["states"][0],
+        "season": opts["seasons"][0], "crop_year": 2024})
+    assert r.status_code == 200
+    d = r.get_json()
+    assert isinstance(d["predicted_yield"], float)
+    assert d["model_name"] and d["prediction_mode"] == "pre_season_forecast"
+    assert _history_count(ctx._app) == before
+
+
+def test_demo_predict_still_validates(ctx, demo_token):
+    """Allowing demo inference must not bypass input validation."""
+    r = ctx.post("/api/ml/crop-yield/predict", headers=_demo_h(demo_token),
+                 json={"crop": "NotARealCrop", "state": "Nowhere",
+                       "season": "BadSeason", "crop_year": 2024})
+    assert r.status_code == 400
+    assert "validation failed" in r.get_json()["error"]
+
+
+def test_demo_disease_predict_allowed_no_history(ctx, demo_token):
+    img = (REPO / "dataset" / "plantvillage dataset" / "color" /
+           "Tomato___Late_blight" /
+           "5f21282c-e2ef-4c4a-ace1-b5701fe7effc___GHLB2 Leaf 8999.JPG")
+    if not img.exists():
+        pytest.skip("dataset image not present")
+    before = _history_count(ctx._app)
     r = ctx.post("/api/ml/plant-disease/predict",
                  headers=_demo_h(demo_token),
-                 data={"image": (io.BytesIO(b"\xff\xd8\xff" + b"0" * 64), "x.jpg")},
+                 data={"image": (img.open("rb"), "leaf.jpg")},
                  content_type="multipart/form-data")
+    assert r.status_code == 200
+    d = r.get_json()
+    assert d["predicted_class"] == "Tomato___Late_blight"
+    assert d["model_version"] == "v1"
+    assert _history_count(ctx._app) == before
+
+
+def test_demo_email_registration_reserved(ctx):
+    from app.api import auth as _auth_mod
+    _auth_mod._register_hits.clear()  # isolate from other tests' throttle state
+    r = ctx.post("/api/auth/register", json={
+        "email": "demo@agrosaas.local", "password": "whatever123",
+        "full_name": "Squatter"})
     assert r.status_code == 403
+    assert "reserved" in r.get_json()["error"]
+
+
+def test_registration_cannot_self_assign_role(ctx):
+    from app.api import auth as _auth_mod
+    _auth_mod._register_hits.clear()
+    email = f"role{uuid.uuid4().hex[:8]}@test.com"
+    r = ctx.post("/api/auth/register", json={
+        "email": email, "password": "secret123", "role": "admin"})
+    # role is excluded from the schema — strict marshmallow rejects the
+    # unknown field outright, so no account is created at all
+    assert r.status_code == 400
+    with ctx._app.app_context():
+        assert User.query.filter_by(email=email).first() is None
+
+
+def test_demo_identity_fails_closed_on_marker_collision(ctx, demo_token):
+    """An account on the reserved email WITHOUT the demo role marker must
+    never receive a demo JWT (pre-existing/squatting account)."""
+    from app.api.home import _demo_access_token
+    from app.models import DEMO_EMAIL, DEMO_ROLE
+    with ctx._app.app_context():
+        u = User.query.filter_by(email=DEMO_EMAIL).first()
+        assert u is not None and u.role == DEMO_ROLE  # fixture created it
+        u.role = "farmer"
+        db.session.commit()
+        try:
+            assert _demo_access_token() is None
+            # and the public route embeds no token either
+            page = ctx.get("/")
+            assert b'const TOKEN = null' in page.data
+        finally:
+            u.role = DEMO_ROLE
+            db.session.commit()
+        assert _demo_access_token() is not None
 
 
 def test_demo_cannot_touch_other_users_data(ctx, demo_token):
