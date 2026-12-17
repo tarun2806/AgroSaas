@@ -19,7 +19,7 @@ from ml.common.metrics import regression_metrics
 from ml.common.model_registry import register
 from ml.common.reproducibility import env_info, set_seed
 
-from .config import ARTIFACTS, EXPERIMENTS, SEED
+from .config import ARTIFACTS, EXPERIMENTS, REPO_ROOT, SEED
 from .dataset import get_xy, load_frozen
 from .preprocessing import feature_columns, make_preprocessor
 
@@ -117,7 +117,7 @@ def select_and_finalize(summary: pd.DataFrame):
         "test_metrics": test_m,
         "fit_seconds": fit_s,
         "seed": SEED, "env": env_info(),
-        "artifact": str(model_file),
+        "artifact": str(model_file.relative_to(REPO_ROOT)),
     }
     (ARTIFACTS / "model_metadata.json").write_text(json.dumps(meta, indent=2, default=str))
     (ARTIFACTS / "test_metrics.json").write_text(json.dumps(test_m, indent=2))
@@ -130,7 +130,7 @@ def select_and_finalize(summary: pd.DataFrame):
                            "numeric": feats},
         "validation_metrics": meta["val_metrics"],
         "test_metrics": test_m,
-        "artifact_path": str(model_file),
+        "artifact_path": str(model_file.relative_to(REPO_ROOT)),
         "preprocessing": "ColumnTransformer: OneHotEncoder(handle_unknown=ignore) + "
                          "SimpleImputer(median,add_indicator)+StandardScaler; fit on train+val",
         "seed": SEED, "env": env_info(),

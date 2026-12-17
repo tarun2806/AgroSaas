@@ -24,6 +24,10 @@ def evaluate_saved(model_path: Path = None, out_dir: Path = None):
     model_path = model_path or ARTIFACTS / "model_metadata.json"
     meta = json.loads(model_path.read_text())
     bundle_path = Path(meta["artifact"])
+    if not bundle_path.exists():
+        # metadata may store an absolute path from the training machine;
+        # the bundle always lives in this module's artifacts directory
+        bundle_path = ARTIFACTS / bundle_path.name
     bundle = joblib.load(bundle_path)
     pipe, feats = bundle["pipeline"], bundle["features"]
 

@@ -11,7 +11,12 @@ def load_model():
     meta_path = ARTIFACTS / "model_metadata.json"
     import json
     meta = json.loads(meta_path.read_text())
-    bundle = joblib.load(Path(meta["artifact"]))
+    bundle_path = Path(meta["artifact"])
+    if not bundle_path.exists():
+        # metadata may store an absolute path from the training machine;
+        # the bundle always lives in this module's artifacts directory
+        bundle_path = ARTIFACTS / bundle_path.name
+    bundle = joblib.load(bundle_path)
     return bundle["pipeline"], bundle["features"]
 
 

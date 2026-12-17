@@ -11,8 +11,6 @@ import os
 import threading
 from pathlib import Path
 
-import numpy as np
-
 logger = logging.getLogger("AgroSaaS-MLService")
 
 # Repo root: backend/app/services/ml_service.py -> parents[3]
@@ -109,6 +107,7 @@ def predict_disease_image(image_bytes: bytes) -> dict:
     """Full Phase-3 pipeline: bytes -> RGB JPEG -> resize160 -> [-1,1] ->
     backbone GAP(576) -> LogisticRegression head -> class + probabilities."""
     import io
+    import numpy as np
     import tensorflow as tf
     from PIL import Image
 
