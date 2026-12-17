@@ -1,15 +1,44 @@
+import logging
+import secrets
+
 from flask import Blueprint, render_template
+from flask_jwt_extended import create_access_token
+from werkzeug.security import generate_password_hash
+
+from ..models import db, User
 
 home_bp = Blueprint('home', __name__)
+logger = logging.getLogger("AgroSaaS-Home")
+
+# Single shared demo identity: the dashboard is a public demonstration
+# surface, so the server mints a JWT for a built-in demo user at render
+# time. The account's password hash is random and unknowable — it cannot
+# be used to log in. All data shown is shared demo data.
+DEMO_EMAIL = "demo@agrosaas.local"
+
+
+def _demo_access_token():
+    user = User.query.filter_by(email=DEMO_EMAIL).first()
+    if user is None:
+        user = User(
+            email=DEMO_EMAIL,
+            password_hash=generate_password_hash(
+                secrets.token_urlsafe(32), method="pbkdf2:sha256"),
+            full_name="Demo User",
+            role="farmer",
+        )
+        db.session.add(user)
+        db.session.commit()
+    return create_access_token(identity=str(user.id))
+
 
 @home_bp.route('/')
 def index():
-    return render_template('v2/dashboard.html')
-
-@home_bp.route('/login')
-def login():
-    return render_template('v2/login.html')
-
-@home_bp.route('/register')
-def register():
-    return render_template('v2/register.html')
+    try:
+        token = _demo_access_token()
+    except Exception as e:
+        # Dashboard HTML still renders; the UI will show a data error
+        # instead of a login wall if the DB is unavailable.
+        logger.error("demo token issuance failed: %s", e)
+        token = None
+    return render_template('v2/dashboard.html', demo_token=token)

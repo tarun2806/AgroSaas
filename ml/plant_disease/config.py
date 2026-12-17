@@ -18,3 +18,6 @@ EPOCHS_HEAD = 10
 EPOCHS_FINETUNE = 8
 BACKBONE = "MobileNetV3Small"
 NUM_CLASSES = 38
+# Packaged ImageNet weights — identical to keras.applications "imagenet"
+# but loaded offline (no CDN download at train/inference time).
+BACKBONE_WEIGHTS = ARTIFACTS / "backbone" / "mobilenet_v3_small_imagenet.h5"

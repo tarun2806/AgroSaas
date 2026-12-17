@@ -252,3 +252,24 @@ def test_disease_real_inference(client):
             {"res": d["predicted_class"]}).fetchone()
         assert row is not None
         assert row[0] == "disease"
+
+
+# ---------- model cards ----------
+
+def test_models_endpoint_requires_auth(client):
+    assert client.get("/api/ml/models").status_code == 401
+
+
+def test_models_endpoint_returns_real_metrics(client):
+    r = client.get("/api/ml/models", headers=_h(client))
+    assert r.status_code == 200
+    models = r.get_json()["models"]
+    y = models["crop_yield"]
+    assert y["available"] is True
+    assert y["test_metrics"]["n"] > 0
+    assert "mae" in y["test_metrics"] and "r2" in y["test_metrics"]
+    d = models["plant_disease"]
+    assert d["available"] is True
+    assert d["test_metrics"]["accuracy"] > 0
+    assert d["num_classes"] == 38
+    assert len(d["per_class"]) == 38

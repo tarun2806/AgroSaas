@@ -98,10 +98,13 @@ def test_change_password(ctx):
     assert ctx.post("/api/auth/change-password", json={}).status_code == 401
 
 
-def test_logout_and_register_page(ctx):
+def test_logout_and_dashboard(ctx):
     assert ctx.post("/api/auth/logout").status_code == 200
-    assert ctx.get("/register").status_code == 200
-    assert ctx.get("/login").status_code == 200
+    # Auth UI pages removed — the dashboard is the only frontend surface
+    # and receives a server-minted demo token.
+    assert ctx.get("/").status_code == 200
+    assert ctx.get("/register").status_code == 404
+    assert ctx.get("/login").status_code == 404
 
 
 # ---------- farms CRUD + IDOR ----------

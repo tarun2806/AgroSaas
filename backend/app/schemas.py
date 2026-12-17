@@ -1,6 +1,6 @@
 from flask_marshmallow import Marshmallow
 from marshmallow import fields, validate
-from .models import User, Farm, CropRecord, SensorData, PredictionHistory
+from .models import User, SensorData
 
 ma = Marshmallow()
 
@@ -11,11 +11,6 @@ class UserSchema(ma.SQLAlchemyAutoSchema):
         exclude = ("id", "password_hash", "created_at", "farms")
     email = fields.Email(required=True)
     password = fields.String(required=True, load_only=True, validate=validate.Length(min=8))
-
-class FarmSchema(ma.SQLAlchemyAutoSchema):
-    class Meta:
-        model = Farm
-        load_instance = True
 
 class SensorDataSchema(ma.SQLAlchemyAutoSchema):
     class Meta:

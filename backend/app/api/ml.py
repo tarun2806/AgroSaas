@@ -7,6 +7,8 @@ Endpoints (all JWT-protected):
 """
 from __future__ import annotations
 
+import csv
+import json
 import logging
 import math
 import time
@@ -77,6 +79,76 @@ def yield_options():
     except ModelUnavailable as e:
         logger.error("yield options failed: %s", e)
         return _err("prediction service unavailable", 503)
+
+
+@ml_bp.route("/models", methods=["GET"])
+@jwt_required()
+def model_cards():
+    """Model cards: real metrics read from packaged artifact metadata.
+
+    Powers the 'Model Performance' UI — every number comes from the
+    committed evaluation artifacts, nothing is computed or fabricated
+    at request time.
+    """
+    from ..services import ml_service as svc
+
+    cards = {}
+
+    try:
+        ymeta = (json.loads(svc.YIELD_META.read_text())
+                 if svc.YIELD_META.exists() else {})
+        ytm = svc.ARTIFACTS_DIR / "crop_yield" / "test_metrics.json"
+        cards["crop_yield"] = {
+            "model_name": ymeta.get("model_name", "crop_yield_gradient_boosting"),
+            "task": "regression",
+            "target": ymeta.get("target", "crop yield"),
+            "units": ymeta.get("units"),
+            "features": ymeta.get("input_features", []),
+            "test_metrics": (json.loads(ytm.read_text()) if ytm.exists() else None),
+            "split": ymeta.get("split"),
+            "available": svc.YIELD_BUNDLE.exists(),
+            "limitations": [
+                "State-level average yield, not a farm-level forecast.",
+                "Lagged features are imputed with indicators when absent.",
+            ],
+        }
+    except Exception as e:
+        logger.error("yield model card failed: %s", e)
+        cards["crop_yield"] = {"available": False, "error": "metadata unreadable"}
+
+    try:
+        dtm = svc.ARTIFACTS_DIR / "plant_disease" / "test_metrics.json"
+        dmeta = json.loads(dtm.read_text()) if dtm.exists() else {}
+        per_class_path = svc.ARTIFACTS_DIR / "plant_disease" / "test_per_class.csv"
+        per_class = []
+        if per_class_path.exists():
+            with open(per_class_path, newline="") as fh:
+                per_class = [
+                    {k: (float(v) if k != "class" else v)
+                     for k, v in row.items()}
+                    for row in csv.DictReader(fh)]
+        c2i = (json.loads(svc.DISEASE_CLASS_INDEX.read_text())
+               if svc.DISEASE_CLASS_INDEX.exists() else {})
+        cards["plant_disease"] = {
+            "model_name": "plant_disease_mnv3small_logreg",
+            "task": "classification",
+            "num_classes": len(c2i),
+            "backbone": "MobileNetV3Small (ImageNet, packaged offline weights)",
+            "image_size": svc.IMAGE_SIZE,
+            "test_metrics": dmeta or None,
+            "per_class": per_class,
+            "available": (svc.DISEASE_HEAD.exists()
+                          and svc.BACKBONE_WEIGHTS.exists()),
+            "limitations": [
+                "Trained on controlled PlantVillage images; real-field "
+                "accuracy is expected to be lower.",
+            ],
+        }
+    except Exception as e:
+        logger.error("disease model card failed: %s", e)
+        cards["plant_disease"] = {"available": False, "error": "metadata unreadable"}
+
+    return jsonify({"models": cards})
 
 
 @ml_bp.route("/crop-yield/predict", methods=["POST"])
