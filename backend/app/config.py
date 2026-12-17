@@ -33,9 +33,22 @@ def _secret(name, min_len=_MIN_SECRET_LEN):
     return secrets.token_hex(32)
 
 
+def _database_url():
+    """DATABASE_URL with scheme normalization.
+
+    Some providers (e.g. Render-style connection strings) emit the
+    ``postgres://`` scheme, which SQLAlchemy does not accept — normalize
+    to ``postgresql://``. SQLite URLs pass through untouched.
+    """
+    url = os.environ.get('DATABASE_URL', 'sqlite:////tmp/agro_db.sqlite')
+    if url.startswith('postgres://'):
+        url = 'postgresql://' + url[len('postgres://'):]
+    return url
+
+
 class Config:
     SECRET_KEY = _secret("SECRET_KEY")
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL', 'sqlite:////tmp/agro_db.sqlite')
+    SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
         'pool_pre_ping': True,
