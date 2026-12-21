@@ -322,13 +322,20 @@ def disease_predict():
 def submit_feedback():
     """Queue optional user feedback for offline human review.
 
-    Never retrains models directly and never stores raw images or PII.
+    Disabled for anonymous built-in sessions (enforced in app/__init__.py).
+    Requires explicit opt-in consent, constrains disease labels to the
+    38 known classes (plus unknown/other), requires a unit for yield
+    corrections, avoids storing free-text notes (PII risk), and deduplicates
+    pending submissions.
     """
     user_id = get_jwt_identity()
     if _rate_limited(f"feedback:{user_id}"):
         return _err("rate limit exceeded, try again later", 429)
 
     data = request.get_json(silent=True) or {}
+    if data.get("consent") is not True:
+        return _err("explicit opt-in consent (consent: true) is required", 400)
+
     task = str(data.get("task", "")).strip().lower()
     if task not in ("yield", "disease"):
         return _err("task must be 'yield' or 'disease'", 400)
@@ -338,6 +345,7 @@ def submit_feedback():
         return _err("predicted_value is required (max 200 chars)", 400)
 
     corrected = data.get("corrected_value")
+    corrected_unit = None
     if corrected not in (None, ""):
         corrected = str(corrected).strip()[:200]
         if task == "yield":
@@ -348,6 +356,16 @@ def submit_feedback():
                 corrected = str(round(val, 4))
             except (TypeError, ValueError):
                 return _err("corrected_value for yield must be a finite number >= 0", 400)
+            corrected_unit = str(data.get("corrected_unit", "")).strip().lower()
+            if corrected_unit not in ("dataset_units", "tons_per_ha", "kg_per_ha", "other"):
+                return _err("corrected_unit must be dataset_units|tons_per_ha|kg_per_ha|other", 400)
+        else:
+            from ..services import ml_service as _ml_svc
+            allowed_labels = {"unknown", "other"}
+            if _ml_svc.DISEASE_CLASS_INDEX.exists():
+                allowed_labels |= set(json.loads(_ml_svc.DISEASE_CLASS_INDEX.read_text()).keys())
+            if corrected not in allowed_labels:
+                return _err("corrected_value must be a supported class label, 'unknown', or 'other'", 400)
     else:
         corrected = None
 
@@ -358,14 +376,23 @@ def submit_feedback():
     if corrected is None and was_helpful is None:
         return _err("provide was_helpful or corrected_value", 400)
 
+    # Deduplicate pending identical submissions
+    dup = ModelFeedback.query.filter_by(
+        task=task,
+        predicted_value=predicted_value,
+        corrected_value=corrected,
+        status="pending",
+    ).first()
+    if dup is not None:
+        return jsonify({"id": str(dup.id), "status": "duplicate"}), 200
+
     raw_inputs = data.get("inputs")
     safe_inputs = None
     if isinstance(raw_inputs, dict):
-        # keep only non-PII scalar context fields (no filenames/paths/tokens)
         allowed_keys = {"crop", "state", "season", "crop_year"}
         safe_inputs = {k: raw_inputs[k] for k in allowed_keys if k in raw_inputs}
-
-    notes = str(data.get("notes", "")).strip()[:300] or None
+    if corrected_unit:
+        safe_inputs = {**(safe_inputs or {}), "corrected_unit": corrected_unit}
 
     row = ModelFeedback(
         task=task,
@@ -373,7 +400,7 @@ def submit_feedback():
         corrected_value=corrected,
         was_helpful=was_helpful,
         inputs=safe_inputs,
-        notes=notes,
+        notes=None,  # free-text omitted to avoid accidental PII storage
         status="pending",
     )
     db.session.add(row)

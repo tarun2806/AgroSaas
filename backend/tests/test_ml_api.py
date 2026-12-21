@@ -414,20 +414,35 @@ def test_feedback_requires_auth(client):
 
 
 def test_feedback_submit_and_summary(client):
+    # Consent required
+    assert client.post("/api/ml/feedback", headers=_h(client),
+                       json={"task": "yield", "predicted_value": "1.0", "was_helpful": True}).status_code == 400
     # Invalid task rejected
     assert client.post("/api/ml/feedback", headers=_h(client),
-                       json={"task": "other", "predicted_value": "1.0", "was_helpful": True}).status_code == 400
+                       json={"consent": True, "task": "other", "predicted_value": "1.0", "was_helpful": True}).status_code == 400
+    # Missing unit for yield correction rejected
+    assert client.post("/api/ml/feedback", headers=_h(client),
+                       json={"consent": True, "task": "yield", "predicted_value": "2.41", "corrected_value": "2.85"}).status_code == 400
     # Valid yield correction queued as pending
-    r = client.post("/api/ml/feedback", headers=_h(client), json={
+    payload = {
+        "consent": True,
         "task": "yield",
         "predicted_value": "2.41",
         "corrected_value": "2.85",
+        "corrected_unit": "dataset_units",
         "was_helpful": False,
         "inputs": {"crop": "Rice", "state": "Karnataka", "season": "Kharif", "crop_year": 2024, "secret_filename": "dropme"},
-    })
+    }
+    r = client.post("/api/ml/feedback", headers=_h(client), json=payload)
     assert r.status_code == 201
-    body = r.get_json()
-    assert body["status"] == "pending"
+    assert r.get_json()["status"] == "pending"
+    # Duplicate pending submission deduplicated
+    dr = client.post("/api/ml/feedback", headers=_h(client), json=payload)
+    assert dr.status_code == 200
+    assert dr.get_json()["status"] == "duplicate"
+    # Unrestricted disease correction rejected
+    assert client.post("/api/ml/feedback", headers=_h(client),
+                       json={"consent": True, "task": "disease", "predicted_value": "Tomato___healthy", "corrected_value": "not-a-real-class"}).status_code == 400
     # Summary reflects queued item
     sr = client.get("/api/ml/feedback/summary", headers=_h(client))
     assert sr.status_code == 200

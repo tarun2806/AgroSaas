@@ -9,8 +9,8 @@ The application provides an interactive, responsive web interface (including mob
 ## Features
 
 - **Overview** — Project summary, dataset split snapshots, and live model availability cards backed by `/api/ml/models`.
-- **Crop Yield Prediction** — Pre-season regression estimating yield for a state × crop × season × year using strictly lagged historical features (optional lags are median-imputed with indicators).
-- **Plant Disease Classification** — Leaf image classification across **38** plant-disease classes using an offline MobileNetV3Small feature extractor + Logistic Regression head, with smartphone EXIF orientation correction, mobile rear-camera capture (`capture="environment"`), gallery/drag-and-drop fallback, preview/retake, real upload progress (`XMLHttpRequest`), and cautious non-diagnostic result wording.
+- **Crop Yield Prediction** — Pre-season regression estimating yield for a state × crop × season × year using strictly lagged historical features (optional lags are median-imputed with indicators). Results are displayed in **dataset units** (not unverified physical conversions).
+- **Plant Disease Classification** — Leaf image classification across **38** plant-disease classes using an offline MobileNetV3Small feature extractor + `E8` MLP head (`v2`), with smartphone EXIF orientation correction, mobile rear-camera capture (`capture="environment"`), gallery/drag-and-drop fallback, preview/retake, real upload progress (`XMLHttpRequest`), and cautious non-diagnostic result wording.
 - **Model Transparency** — Live model cards read from committed evaluation artifacts, temporal split breakdown, audited Coconut outlier R² sensitivity chart, and toggleable Top-15 / Lowest-15 per-class F1 chart.
 
 ---
@@ -30,24 +30,23 @@ The application provides an interactive, responsive web interface (including mob
 
 ## Machine Learning Models & Verified Metrics
 
-### Current Production Models
+### Active Production Models (`v2`)
 
 | Model | Architecture & Features | Evaluation Metrics (Held-Out Test Split) | Key Limitations |
 |---|---|---|---|
-| **Crop Yield** (`v1`) | `ColumnTransformer` (`OneHotEncoder` + `SimpleImputer(median, add_indicator)` + `StandardScaler`) + `GradientBoostingRegressor` (8 inputs: `Crop`, `State`, `Season`, `Crop_Year`, `yield_lag1`, `rainfall_lag1`, `fertilizer_lag1`, `pesticide_lag1`) | **All (`n=3,026`, 2017–2020):** MAE `8.72`, RMSE `107.11`, R² `0.9850`, MedAE `0.437` · **Excl. 25 Coconut rows (`n=3,001`):** MAE `1.20`, RMSE `8.37`, R² `0.6844`, MedAE `0.431` · **Coconut only (`n=25`):** MAE `911.28`, RMSE `1,174.86` | State-level averages only. Overall R² is heavily inflated by 25 Coconut outlier rows (possible mixed source-dataset units: nuts/ha vs metric tons/ha for grains). |
-| **Plant Disease** (`v1`) | Frozen `MobileNetV3Small` (offline ImageNet `.h5`, `160×160`, `[-1, 1]`, GAP 576-d) + `StandardScaler` + `LogisticRegression(lbfgs, C=4.0)` across 38 classes | **Test (`n=8,131`, group-constrained):** Accuracy **`84.80%`**, Macro-F1 **`0.8058`**, Weighted-F1 **`0.8474`**, Macro Precision `0.8139`, Macro Recall `0.7997`, Top-3 **`96.11%`**, ECE `0.0628` | Trained on controlled PlantVillage images (`36.2:1` class imbalance); **no** independent real-world smartphone field dataset validated yet. Probabilities are uncalibrated and no OOD/non-plant rejection is implemented. |
+| **Crop Yield** (`v2`) | `ColumnTransformer` (`OneHotEncoder` + `SimpleImputer(median, add_indicator)` + `StandardScaler`) + `ExtraTreesRegressor(n_estimators=200, min_samples_leaf=3)` (8 inputs: `Crop`, `State`, `Season`, `Crop_Year`, `yield_lag1`, `rainfall_lag1`, `fertilizer_lag1`, `pesticide_lag1`) | **All (`n=3,026`, 2017–2020):** MAE `8.75`, RMSE `116.71`, R² `0.9822`, MedAE `0.169` · **Excl. 25 Coconut rows (`n=3,001`):** MAE **`0.947`**, RMSE `7.98`, R² **`0.7126`**, MedAE `0.166` | State-level historical estimates only. Approximately `14.3%` of source rows deviate `>20%` from `Production/Area`; physical units are not verified for every crop (especially Coconut). |
+| **Plant Disease** (`v2`) | Frozen `MobileNetV3Small` (offline ImageNet `.h5`, `160×160`, `[-1, 1]`, GAP 576-d) + `StandardScaler` + `MLPClassifier((512, 256), alpha=1e-2, early_stopping=True)` across 38 classes | **Test (`n=8,131`, group-constrained):** Accuracy **`87.17%`**, Macro-F1 **`0.8307`**, Weighted-F1 **`0.8706`**, Macro Precision `0.8397`, Macro Recall `0.8256`, Top-3 **`97.12%`**, ECE `0.0577` | Trained on controlled PlantVillage images (`36.2:1` class imbalance); **no** independent real-world smartphone field dataset validated yet. Probabilities are uncalibrated and no OOD/non-plant rejection is implemented. |
+
+*(Previous `v1` backups are preserved in `ml/artifacts/` and `ml/artifacts/registry/`: Crop Yield `GradientBoosting` — all test MAE `8.72`, RMSE `107.11`, R² `0.9850`, excl. Coconut MAE `1.20`, R² `0.6844`; Plant Disease `LogisticRegression(C=4.0)` — acc `84.80%`, macro-F1 `0.8058`, Top-3 `96.11%`.)*
 
 ### Dataset Provenance & Splits
 
 - **Crop Yield**: *Agricultural Crop Yield in Indian States Dataset* (Kaggle, `akshatgupta7/crop-yield-in-indian-states-dataset`, **CC BY-SA 4.0**) — `18,641` cleaned rows (`49` crops, `30` states, `6` seasons). Temporal split: train `1997–2012` (`11,839`), val `2013–2016` (`3,776`), test `2017–2020` (`3,026`). Leakage checks verified `17,068/17,068` lag matches and `0` future/same-year lags.
 - **Plant Disease**: *PlantVillage Dataset* (Mohanty et al., 2016) — `54,305` images across `38` classes (`train: 38,037`, `val: 8,137`, `test: 8,131`). Group-constrained split across `530` near-duplicate groups (`0` cross-partition groups). Raw datasets remain local and gitignored.
 
-### Experimental Benchmark Findings (Not Yet Migrated to Production)
+### Human-in-the-Loop Feedback Architecture
 
-Validation-selected alternatives evaluated during internal audits (production `v1` models remain active):
-
-- **Plant Disease (`E8` MLP head on same offline MobileNetV3Small features)**: `StandardScaler + MLPClassifier((512, 256), alpha=1e-2, early_stopping=True)` achieved **`87.17%`** test accuracy (`+2.37 pp`), **`0.8307`** Macro-F1, **`97.12%`** Top-3, and **`193` fewer errors** (`1,236 → 1,043`). Note: `Potato___healthy` (`n=22`) dipped slightly (`0.450 → 0.432`).
-- **Crop Yield (`ExtraTreesRegressor`)**: Best validation RMSE (`235.06` vs `245.57`), `0` negative predictions, and **21.8% lower non-Coconut test MAE** (`0.9423` vs `1.2047`, non-Coconut R² `0.7139`).
+`POST /api/ml/feedback` provides an authenticated, **opt-in** feedback queue (`status="pending"`) for future offline review via `python -m ml.common.review_feedback`. It is disabled for anonymous public sessions, requires explicit `consent: true`, validates yield units and disease class labels, drops free-text notes (PII protection), deduplicates pending entries, and **never** auto-retrains live models.
 
 ---
 
@@ -221,7 +220,7 @@ The Docker image (`backend/Dockerfile`) copies `ml/artifacts/` directly into `/a
 ## Security & Known Limitations
 
 - **Security**: Strong production secret enforcement (`>= 32` chars), `pbkdf2:sha256` password hashing, strict image extension/size/`PIL.Image.verify()` validation, EXIF transposition, in-memory image processing (no uploaded images saved to disk), security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), and `/metrics` denied at Nginx.
-- **Crop yield**: Overall test R² (`0.9850`) is driven by 25 Coconut outlier rows (excluding Coconut: R² `0.6844`, MAE `1.20`). Do not treat state-level historical estimates as farm-level guarantees.
+- **Crop yield**: Overall test R² (`0.9822`) is driven by 25 Coconut outlier rows (excluding Coconut: R² `0.7126`, MAE `0.947`). Physical units are not verified for every crop; treat values as relative state-level historical estimates.
 - **Plant disease**: Evaluated on PlantVillage lab images only; no independent smartphone field dataset or OOD/non-plant rejection is implemented. Always confirm important decisions with an agricultural expert.
 - **Mobile camera**: Rear-camera capture (`capture="environment"`) requires **HTTPS** on real Android/iOS browsers; gallery/file upload works everywhere.
 - **Deployment**: Render free tier (`512 MB` RAM) with TensorFlow 2.16 + MobileNetV3Small has not been live-profiled.

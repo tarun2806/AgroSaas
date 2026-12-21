@@ -94,7 +94,6 @@ def create_app(config_class=Config):
     _DEMO_ALLOWED_POSTS = frozenset({
         "/api/ml/crop-yield/predict",
         "/api/ml/plant-disease/predict",
-        "/api/ml/feedback",
     })
 
     @app.before_request
