@@ -1,8 +1,0 @@
-2026-12-17 08:10:31.834947: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
-To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
-/Users/pc/Documents/My Projects/AgroSaas/venv_agro/lib/python3.9/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
-  warnings.warn(
-INFO:disease.features:shapes: train (38037, 576) val (8137, 576) test (8131, 576)
-INFO:disease.features:logreg_lbfgs: {'val_acc': 0.8291753717586334, 'val_macro_f1': 0.7856498563124144, 'val_macro_rec': 0.7852396268898969, 'fit_s': 77.2}
-INFO:disease.features:selected head: logreg_lbfgs
-INFO:disease.features:TEST: {'accuracy': 0.8479891772229738, 'macro_f1': 0.8057994527248359, 'weighted_f1': 0.8473786752562331, 'macro_precision': 0.813905146838353, 'macro_recall': 0.7997436922679859, 'n': 8131, 'head': 'logreg_lbfgs', 'val_metrics': {'val_acc': 0.8291753717586334, 'val_macro_f1': 0.7856498563124144, 'val_macro_rec': 0.7852396268898969, 'fit_s': 77.2}}

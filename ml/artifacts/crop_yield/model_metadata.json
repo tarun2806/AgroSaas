@@ -14,7 +14,7 @@
   ],
   "n_encoded_features": 94,
   "target": "Yield",
-  "units": "quintals per hectare (source dataset)",
+  "units": "metric tons per hectare (mixed source-dataset units for some crops such as Coconut)",
   "split": {
     "train": "1997-2012",
     "val": "2013-2016",

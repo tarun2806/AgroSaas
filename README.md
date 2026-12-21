@@ -19,7 +19,7 @@ The project is designed to make agricultural machine-learning workflows understa
 
 | Model | Approach | Evaluation snapshot | Important limitation |
 |---|---|---|---|
-| Crop yield | Gradient-boosting regression with leakage-reviewed lag features | **All test rows (`n=3,026`):** MAE 8.72, RMSE 107.11, R² 0.985 · **Excl. 25 Coconut rows (`n=3,001`):** MAE 1.21, RMSE 8.37, R² 0.684 | State-level estimates with mixed source-dataset units (`model_metadata.json` notes quintals/ha; `api/ml.py` notes metric tons/ha caveat). High overall R² is driven by 25 Coconut outlier rows (`max=16,935.1`, Coconut MAE `911.28`). |
+| Crop yield | Gradient-boosting regression with leakage-reviewed lag features | **All test rows (`n=3,026`):** MAE 8.72, RMSE 107.11, R² 0.985 · **Excl. 25 Coconut rows (`n=3,001`):** MAE 1.21, RMSE 8.37, R² 0.684 | State-level estimates (`metric tons/ha` for grain crops; mixed source-dataset units such as Coconut). High overall R² is driven by 25 Coconut outlier rows (`max=16,935.1`, Coconut MAE `911.28`). |
 | Plant disease | MobileNetV3Small image features + logistic-regression head | Accuracy 84.8%, macro-F1 0.806, weighted-F1 0.847, `n=8,131` | Reproduced from committed `test_pred.npy` / `test_true.npy`. Evaluated on a PlantVillage-domain dataset; real-world field performance may be lower. |
 
 Metrics are only meaningful with their dataset, split, target definition, and evaluation method. Review the model artifacts and reports before comparing these values with other experiments. Do not interpret a model's confidence score as its real-world probability of being correct.

@@ -46,7 +46,7 @@ def _uid():
 
 def _owned_farm(farm_id):
     try:
-        farm = Farm.query.get(uuid.UUID(str(farm_id)))
+        farm = db.session.get(Farm, uuid.UUID(str(farm_id)))
     except (ValueError, TypeError, AttributeError):
         return None
     if farm is None or str(farm.user_id) != str(_uid()):
@@ -56,7 +56,7 @@ def _owned_farm(farm_id):
 
 def _owned_sensor(sensor_id):
     try:
-        s = Sensor.query.get(uuid.UUID(str(sensor_id)))
+        s = db.session.get(Sensor, uuid.UUID(str(sensor_id)))
     except (ValueError, TypeError, AttributeError):
         return None
     if s is None or str(s.farm.user_id) != str(_uid()):

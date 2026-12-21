@@ -26,7 +26,7 @@ def _geo_args():
 def _owned_farm(farm_id):
     try:
         uid = uuid.UUID(str(get_jwt_identity()))
-        farm = Farm.query.get(uuid.UUID(str(farm_id)))
+        farm = db.session.get(Farm, uuid.UUID(str(farm_id)))
     except (ValueError, TypeError, AttributeError):
         return None
     if farm is None or str(farm.user_id) != str(uid):

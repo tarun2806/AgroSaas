@@ -105,7 +105,7 @@ def me():
         uid = uuid.UUID(str(get_jwt_identity()))
     except (ValueError, TypeError):
         return jsonify({"error": "invalid token identity"}), 401
-    user = User.query.get(uid)
+    user = db.session.get(User, uid)
     if user is None:
         return jsonify({"error": "user not found"}), 404
     return jsonify({
@@ -124,7 +124,7 @@ def change_password():
         uid = uuid.UUID(str(get_jwt_identity()))
     except (ValueError, TypeError):
         return jsonify({"error": "invalid token identity"}), 401
-    user = User.query.get(uid)
+    user = db.session.get(User, uid)
     if user is None:
         return jsonify({"error": "user not found"}), 404
 

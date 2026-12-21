@@ -39,7 +39,7 @@ def get_recommendations():
     farm = None
     if farm_id:
         try:
-            farm = Farm.query.get(uuid.UUID(str(farm_id)))
+            farm = db.session.get(Farm, uuid.UUID(str(farm_id)))
         except (ValueError, TypeError, AttributeError):
             farm = None
         if farm is None or str(farm.user_id) != str(uid):

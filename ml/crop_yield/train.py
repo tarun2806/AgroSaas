@@ -109,7 +109,7 @@ def select_and_finalize(summary: pd.DataFrame):
         "strategy": strat, "with_lags": with_lags,
         "input_features": feats,
         "n_encoded_features": int(len(feat_names)),
-        "target": "Yield", "units": "quintals per hectare (source dataset)",
+        "target": "Yield", "units": "metric tons per hectare (mixed source-dataset units for some crops such as Coconut)",
         "split": {"train": "1997-2012", "val": "2013-2016", "test": "2017-2020",
                   "final_fit": "train+val"},
         "val_metrics": {k: float(best[f"val_{k}"]) for k in

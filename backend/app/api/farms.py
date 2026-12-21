@@ -35,7 +35,7 @@ def _farm_dict(f):
 
 def _get_owned_farm(fid):
     try:
-        farm = Farm.query.get(uuid.UUID(str(fid)))
+        farm = db.session.get(Farm, uuid.UUID(str(fid)))
     except (ValueError, TypeError, AttributeError):
         return None
     if farm is None or str(farm.user_id) != str(_uid()):
@@ -207,7 +207,7 @@ def _get_owned_crop(farm_id, crop_id):
     if farm is None:
         return None, (jsonify({"error": "farm not found"}), 404)
     try:
-        crop = CropRecord.query.get(uuid.UUID(str(crop_id)))
+        crop = db.session.get(CropRecord, uuid.UUID(str(crop_id)))
     except (ValueError, TypeError, AttributeError):
         crop = None
     if crop is None or crop.farm_id != farm.id:

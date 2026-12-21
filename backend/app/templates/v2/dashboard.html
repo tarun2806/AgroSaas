@@ -638,7 +638,7 @@ function yieldCard(c) {
       <span class="badge ${c.available?'b-low':'b-high'}">${c.available?'artifact present':'artifact missing'}</span>
       <span class="badge b-info">${esc(c.task||'regression')}</span>
     </div>
-    <p class="mono text-xs text-slate-500">${esc(c.model_name||'')} · target: ${esc(c.target||'yield')} (${esc(c.units||'quintals/hectare')})</p>
+    <p class="mono text-xs text-slate-500">${esc(c.model_name||'')} · target: ${esc(c.target||'yield')} (${esc(c.units||'metric tons/hectare; mixed dataset units')})</p>
     ${metricGrid([['MAE', fmtNum(tm.mae,2)],['RMSE', fmtNum(tm.rmse,2)],['R²', fmtNum(tm.r2,4)],['Median AE', fmtNum(tm.median_ae,3)],['Test n', esc(tm.n)],['Mean error', fmtNum(tm.mean_error,3)]])}
     <div>
       <p class="metric-lbl mb-2">Input features (${(c.features||[]).length})</p>

@@ -33,4 +33,4 @@ if __name__ == "__main__":
     ex = [{"Crop": "Rice", "State": "Karnataka", "Season": "Kharif",
            "Crop_Year": 2021, "yield_lag1": 2.1, "rainfall_lag1": 900.0,
            "fertilizer_lag1": 120.0, "pesticide_lag1": 3.0}]
-    print("example prediction (quintal/hectare):", predict_records(ex))
+    print("example prediction (dataset units; metric tons/ha for grain crops):", predict_records(ex))
