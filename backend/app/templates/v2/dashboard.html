@@ -431,9 +431,9 @@
             <div class="flex flex-wrap items-start justify-between gap-3 mb-5 pb-4 border-b border-line">
               <div>
                 <h3 class="font-serif text-xl font-semibold text-ink">Crop Yield Forecast</h3>
-                <p class="text-xs text-ink-muted mt-1">Pre-season regression for a state × crop × season using lagged historical features only.</p>
+                <p class="text-xs text-ink-muted mt-1">Estimate expected harvest using historical state-level crop data.</p>
               </div>
-              <span class="badge b-info"><i class="fa-solid fa-chart-line"></i> Gradient Boosting</span>
+              <span class="badge b-info"><i class="fa-solid fa-chart-line"></i> ExtraTrees v2</span>
             </div>
 
             <form id="yieldForm" class="space-y-5">
@@ -696,8 +696,8 @@ async function api(path, opts = {}) {
 
 const VIEWS = {
   overview: ['Overview', 'Agricultural machine learning, honestly evaluated.'],
-  yield:    ['Crop Yield Prediction', 'Pre-season Gradient Boosting regression with lagged inputs.'],
-  disease:  ['Plant Disease Classification', 'MobileNetV3Small + Logistic Regression across 38 classes.'],
+  yield:    ['Crop Yield Prediction', 'Estimate expected harvest using historical state-level data.'],
+  disease:  ['Plant Disease Classification', 'MobileNetV3Small + MLP (v2) across 38 classes.'],
   models:   ['Model Transparency', 'Verified evaluation metrics, splits, and known limitations.'],
 };
 
@@ -875,20 +875,33 @@ $('#yieldForm').addEventListener('submit', async (ev) => {
     lastYieldPrediction = res;
     $('#yieldEmpty').classList.add('hidden');
     $('#yieldResult').classList.remove('hidden');
-    $('#yieldValue').textContent = fmtNum(res.predicted_yield, 3);
-    $('#yieldUnit').textContent = 'dataset units';
+    const val = Number(res.predicted_yield);
+    const isCoconut = String(res.crop || '').trim().toLowerCase() === 'coconut';
+    if (isCoconut) {
+      $('#yieldValue').textContent = Math.round(val).toLocaleString();
+      $('#yieldUnit').textContent = 'dataset units*';
+    } else {
+      $('#yieldValue').textContent = fmtNum(val, 2);
+      $('#yieldUnit').textContent = 'tons / hectare';
+    }
+    const kgPerHa = Math.round(val * 1000);
+    const kgPerAcre = Math.round(kgPerHa / 2.47105);
+    const summaryLine = isCoconut
+      ? `For <strong>Coconut</strong>, the source dataset uses a much larger scale (likely nuts/hectare, not tons).`
+      : `That is roughly <strong>${kgPerHa.toLocaleString()} kg per hectare</strong> (about <strong>${kgPerAcre.toLocaleString()} kg per acre</strong>) for <strong>${esc(res.crop)}</strong>.`;
     $('#yieldMeta').innerHTML = [
-      res.model_name, res.crop, res.state, res.season, res.crop_year,
-    ].map(x => `<span class="badge b-neut font-mono">${esc(x)}</span>`).join('');
-    const lims = [...(res.limitations || [])];
-    if (res.unit_note) lims.push(res.unit_note);
-    $('#yieldLimits').innerHTML = lims.map(l =>
-      `<div class="caveat"><i class="fa-solid fa-circle-info"></i><span>${esc(l)}</span></div>`).join('');
+      res.crop, res.state, res.season, res.crop_year,
+    ].map(x => `<span class="badge b-neut">${esc(x)}</span>`).join('');
+    $('#yieldLimits').innerHTML = `
+      <div class="rounded-xl border border-moss-600/20 bg-moss-50 px-3.5 py-2.5 text-xs text-ink leading-relaxed">
+        ${summaryLine}
+      </div>
+      <div class="caveat"><i class="fa-solid fa-circle-info"></i><span>Based on <strong>${esc(res.state)}</strong>'s historical average for ${esc(res.crop)} (${esc(res.season)}). Actual farm harvest depends on soil, weather, seeds, and irrigation.</span></div>`;
   } catch (e) {
     toast(errText(e), false);
   } finally {
     btn.disabled = false;
-    btn.querySelector('span').textContent = 'Run prediction';
+    btn.querySelector('span').textContent = 'Predict yield';
   }
 });
 
