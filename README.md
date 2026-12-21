@@ -1,95 +1,107 @@
-# AgroSaaS — AI/ML Agricultural Intelligence
+# AgroSaaS — AI/ML Agricultural Intelligence Platform
 
-AgroSaaS is an AI/ML-focused agricultural intelligence project that brings together crop-yield estimation, plant-disease classification, weather context, and optional IoT field monitoring.
+AgroSaaS is an open-source, AI/ML-focused agricultural intelligence web application built around two real, offline-packaged machine learning pipelines: **crop-yield prediction** and **plant-disease image classification**.
 
-The project is designed to make agricultural machine-learning workflows understandable and inspectable: users can provide inputs, receive model-backed predictions, review model performance, and understand the limitations behind each result.
+The application provides an interactive, responsive web interface (including mobile rear-camera capture), a Flask REST API, and a dedicated **Model Transparency** view exposing verified evaluation metrics, dataset splits, feature contracts, and known limitations.
 
-> **Project status:** Actively developed. Model metrics below are from the committed evaluation artifacts described by the latest repository audit. They are dataset-specific evaluation results, not guarantees of field performance.
+---
 
-## What it does
+## Features
 
-- **Crop-yield prediction** — estimates yield using crop, state, season, year, and available lagged historical features.
-- **Plant-disease classification** — classifies an uploaded plant image using a MobileNetV3Small feature backbone and a logistic-regression classification head.
-- **Model transparency** — exposes model metadata, evaluation metrics, feature information, and documented limitations.
-- **Weather intelligence** — integrates weather observations and forecasts when the configured weather provider is available.
-- **Agricultural recommendations** — provides contextual, source-labelled recommendations where supported by the application.
-- **Optional IoT monitoring** — supports farm/sensor workflows through the backend and MQTT-based ingestion; physical hardware is not required to run the core ML application.
+- **Overview** — Project summary, dataset split snapshots, and live model availability cards backed by `/api/ml/models`.
+- **Crop Yield Prediction** — Pre-season regression estimating yield for a state × crop × season × year using strictly lagged historical features (optional lags are median-imputed with indicators).
+- **Plant Disease Classification** — Leaf image classification across **38** plant-disease classes using an offline MobileNetV3Small feature extractor + Logistic Regression head, with smartphone EXIF orientation correction, mobile rear-camera capture (`capture="environment"`), gallery/drag-and-drop fallback, preview/retake, real upload progress (`XMLHttpRequest`), and cautious non-diagnostic result wording.
+- **Model Transparency** — Live model cards read from committed evaluation artifacts, temporal split breakdown, audited Coconut outlier R² sensitivity chart, and toggleable Top-15 / Lowest-15 per-class F1 chart.
 
-## AI/ML models
+---
 
-| Model | Approach | Evaluation snapshot | Important limitation |
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Backend / API** | Python 3.11 (CI/Docker), Flask 3.0, Flask-SQLAlchemy, Flask-Migrate, Flask-JWT-Extended, Flask-CORS, Marshmallow, Gunicorn |
+| **Database** | SQLAlchemy, SQLite (local/test), PostgreSQL (`psycopg[binary]` v3 in deployed environments) |
+| **Machine Learning** | TensorFlow / Keras 2.16 (offline MobileNetV3Small backbone), scikit-learn 1.6, NumPy, Pandas, SciPy, joblib, Pillow |
+| **Frontend** | Server-rendered Jinja2 template, Tailwind CSS, Chart.js 4, Font Awesome 6, vanilla JavaScript (zero build step) |
+| **Monitoring & Deploy** | Prometheus client (`/metrics`), `/health`, `/ready`, Docker, Docker Compose, Nginx, Render, GitHub Actions CI |
+| **Testing** | pytest (backend API, EXIF regression, contract checks, ML artifact & split integrity tests) |
+
+---
+
+## Machine Learning Models & Verified Metrics
+
+### Current Production Models
+
+| Model | Architecture & Features | Evaluation Metrics (Held-Out Test Split) | Key Limitations |
 |---|---|---|---|
-| Crop yield | Gradient-boosting regression with leakage-reviewed lag features | **All test rows (`n=3,026`):** MAE 8.72, RMSE 107.11, R² 0.985 · **Excl. 25 Coconut rows (`n=3,001`):** MAE 1.21, RMSE 8.37, R² 0.684 | State-level estimates (`metric tons/ha` for grain crops; mixed source-dataset units such as Coconut). High overall R² is driven by 25 Coconut outlier rows (`max=16,935.1`, Coconut MAE `911.28`). |
-| Plant disease | MobileNetV3Small image features + logistic-regression head | Accuracy 84.8%, macro-F1 0.806, weighted-F1 0.847, `n=8,131` | Reproduced from committed `test_pred.npy` / `test_true.npy`. Evaluated on a PlantVillage-domain dataset; real-world field performance may be lower. |
+| **Crop Yield** (`v1`) | `ColumnTransformer` (`OneHotEncoder` + `SimpleImputer(median, add_indicator)` + `StandardScaler`) + `GradientBoostingRegressor` (8 inputs: `Crop`, `State`, `Season`, `Crop_Year`, `yield_lag1`, `rainfall_lag1`, `fertilizer_lag1`, `pesticide_lag1`) | **All (`n=3,026`, 2017–2020):** MAE `8.72`, RMSE `107.11`, R² `0.9850`, MedAE `0.437` · **Excl. 25 Coconut rows (`n=3,001`):** MAE `1.20`, RMSE `8.37`, R² `0.6844`, MedAE `0.431` · **Coconut only (`n=25`):** MAE `911.28`, RMSE `1,174.86` | State-level averages only. Overall R² is heavily inflated by 25 Coconut outlier rows (possible mixed source-dataset units: nuts/ha vs metric tons/ha for grains). |
+| **Plant Disease** (`v1`) | Frozen `MobileNetV3Small` (offline ImageNet `.h5`, `160×160`, `[-1, 1]`, GAP 576-d) + `StandardScaler` + `LogisticRegression(lbfgs, C=4.0)` across 38 classes | **Test (`n=8,131`, group-constrained):** Accuracy **`84.80%`**, Macro-F1 **`0.8058`**, Weighted-F1 **`0.8474`**, Macro Precision `0.8139`, Macro Recall `0.7997`, Top-3 **`96.11%`**, ECE `0.0628` | Trained on controlled PlantVillage images (`36.2:1` class imbalance); **no** independent real-world smartphone field dataset validated yet. Probabilities are uncalibrated and no OOD/non-plant rejection is implemented. |
 
-Metrics are only meaningful with their dataset, split, target definition, and evaluation method. Review the model artifacts and reports before comparing these values with other experiments. Do not interpret a model's confidence score as its real-world probability of being correct.
+### Dataset Provenance & Splits
 
-### Model artifacts and reproducibility
+- **Crop Yield**: *Agricultural Crop Yield in Indian States Dataset* (Kaggle, `akshatgupta7/crop-yield-in-indian-states-dataset`, **CC BY-SA 4.0**) — `18,641` cleaned rows (`49` crops, `30` states, `6` seasons). Temporal split: train `1997–2012` (`11,839`), val `2013–2016` (`3,776`), test `2017–2020` (`3,026`). Leakage checks verified `17,068/17,068` lag matches and `0` future/same-year lags.
+- **Plant Disease**: *PlantVillage Dataset* (Mohanty et al., 2016) — `54,305` images across `38` classes (`train: 38,037`, `val: 8,137`, `test: 8,131`). Group-constrained split across `530` near-duplicate groups (`0` cross-partition groups). Raw datasets remain local and gitignored.
 
-- `ml/artifacts/crop_yield/` — trained estimator, feature metadata, test metrics, and diagnostics.
-- `ml/artifacts/plant_disease/` — disease classifier, packaged backbone weights, class mapping, test metrics, and diagnostics.
-- `ml/artifacts/registry/` — model registry metadata.
-- `ml/common/` — shared metrics, reproducibility helpers, and registry utilities.
-- `ml/crop_yield/` and `ml/plant_disease/` — dataset, preprocessing, training, evaluation, and inference modules.
+### Experimental Benchmark Findings (Not Yet Migrated to Production)
 
-The production disease-inference path uses packaged backbone weights so prediction does not depend on downloading ImageNet weights at runtime. Training and fine-tuning scripts are separate from the production inference path.
+Validation-selected alternatives evaluated during internal audits (production `v1` models remain active):
 
-## Architecture
+- **Plant Disease (`E8` MLP head on same offline MobileNetV3Small features)**: `StandardScaler + MLPClassifier((512, 256), alpha=1e-2, early_stopping=True)` achieved **`87.17%`** test accuracy (`+2.37 pp`), **`0.8307`** Macro-F1, **`97.12%`** Top-3, and **`193` fewer errors** (`1,236 → 1,043`). Note: `Potato___healthy` (`n=22`) dipped slightly (`0.450 → 0.432`).
+- **Crop Yield (`ExtraTreesRegressor`)**: Best validation RMSE (`235.06` vs `245.57`), `0` negative predictions, and **21.8% lower non-Coconut test MAE** (`0.9423` vs `1.2047`, non-Coconut R² `0.7139`).
 
-The repository is organized around a Flask API, focused application services, isolated ML pipelines, and optional IoT integrations.
+---
+
+## Repository Structure
 
 ```text
 AgroSaas/
 ├── backend/
 │   ├── app/
-│   │   ├── api/          # HTTP endpoints and request handling
-│   │   ├── services/     # ML inference, weather, and MQTT services
-│   │   ├── models.py     # SQLAlchemy data models
-│   │   ├── schemas.py    # Serialization and validation
-│   │   └── templates/    # Server-rendered application interface
-│   ├── migrations/       # Database migrations
-│   ├── tests/            # Backend and API tests
-│   ├── requirements.txt  # Backend runtime dependencies
-│   └── run.py             # Flask application entry point
+│   │   ├── api/
+│   │   │   ├── auth.py              # JWT authentication routes
+│   │   │   ├── home.py              # Serves dashboard & session token
+│   │   │   └── ml.py                # Crop-yield, plant-disease & model-card APIs
+│   │   ├── services/
+│   │   │   └── ml_service.py        # Offline ML loading, EXIF fix & inference
+│   │   ├── templates/v2/
+│   │   │   └── dashboard.html       # Responsive 4-section web & mobile UI
+│   │   ├── config.py                # Environment & secret validation
+│   │   ├── models.py                # SQLAlchemy models
+│   │   └── schemas.py               # Marshmallow validation schemas
+│   ├── migrations/                  # Alembic database migrations
+│   ├── nginx/nginx.conf             # Reverse-proxy config (/metrics blocked)
+│   ├── tests/                       # Backend, DB config & ML API tests
+│   ├── Dockerfile                   # Python 3.11 + Gunicorn container
+│   ├── requirements.txt             # Backend runtime dependencies
+│   ├── requirements-inference.txt   # Pinned ML inference dependencies
+│   ├── requirements-local.txt       # Local dev + plotting dependencies
+│   └── run.py                       # Flask entry point
 ├── ml/
-│   ├── common/            # Shared ML utilities
-│   ├── crop_yield/        # Yield training, evaluation, inference
-│   ├── plant_disease/     # Disease training, evaluation, inference
-│   ├── artifacts/         # Model artifacts and evaluation outputs
-│   ├── tests/
-│   └── requirements-ml.txt
-├── datasets/              # Dataset inputs, processed data, reports
-├── iot/                   # Optional sensor firmware and IoT resources
-├── .github/workflows/     # CI workflows
-└── docker-compose.yml
+│   ├── common/                      # Metrics, registry & reproducibility helpers
+│   ├── crop_yield/                  # Yield config, dataset, prep, train, eval, predict
+│   ├── plant_disease/               # Disease config, dataset, feature model, eval, predict
+│   ├── artifacts/                   # Production model bundles, backbone .h5 & metrics
+│   ├── tests/                       # ML schema, split & artifact tests
+│   └── requirements-ml.txt          # ML training dependencies
+├── datasets/                        # Metadata, split manifests & audit reports
+├── notebooks/                       # EDA & data preparation notebooks
+├── scripts/                         # Dataset inspection, cleaning & validation scripts
+├── .github/workflows/ci.yml         # CI: tests, migrations, Docker build, secret scan
+├── .env.example                     # Environment variable template
+├── docker-compose.yml               # API, PostgreSQL, Prometheus & Nginx stack
+├── prometheus.yml                   # Prometheus scrape config
+└── render.yaml                      # Render deployment blueprint
 ```
 
-The intended dependency direction is API → application services → data/ML integrations. ML training and evaluation code remains separate from request handling and production inference.
+---
 
-## Technology stack
+## Getting Started
 
-| Area | Technologies |
-|---|---|
-| Backend/API | Python, Flask, Flask-SQLAlchemy, Flask-JWT-Extended |
-| Database | SQLAlchemy, SQLite for local/test use, PostgreSQL for deployed environments |
-| ML/data | NumPy, Pandas, scikit-learn, TensorFlow/Keras for the image feature backbone |
-| Model serving | Packaged model artifacts and application-level inference services |
-| Weather/IoT | Weather API integration, MQTT/Paho, optional ESP32 firmware |
-| Monitoring | Prometheus client metrics and application health/readiness endpoints |
-| Deployment | Docker, Docker Compose, Gunicorn, Render/Vercel configurations |
-| Quality | pytest and GitHub Actions |
+### Prerequisites
 
-The exact installed versions are defined by the dependency files and CI configuration. Install the ML dependencies separately from the backend runtime dependencies when running training or evaluation workflows.
-
-## Getting started
-
-### Requirements
-
-- Python version supported by the repository's CI configuration (Python 3.11 is used by the backend CI workflow).
-- Git.
-- Optional: PostgreSQL for a local PostgreSQL environment.
-- Optional: Docker and Docker Compose for containerized services.
-- Optional: ML dependencies and sufficient disk/RAM for model inference or training.
+- **Python 3.11** (recommended; matches Docker & CI)
+- **Git**
+- Optional: **Docker & Docker Compose**, **PostgreSQL 15**
 
 ### 1. Clone the repository
 
@@ -98,178 +110,118 @@ git clone https://github.com/tarun2806/AgroSaas.git
 cd AgroSaas
 ```
 
-### 2. Create a virtual environment
+### 2. Create a virtual environment & install dependencies
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
+source .venv/bin/activate        # macOS / Linux
+# .venv\Scripts\Activate.ps1     # Windows PowerShell
 
-# macOS / Linux
-source .venv/bin/activate
-
-# Windows PowerShell
-# .venv\\Scripts\\Activate.ps1
-```
-
-### 3. Install backend dependencies
-
-```bash
 python -m pip install --upgrade pip
 pip install -r backend/requirements.txt -r backend/requirements-inference.txt
 ```
 
-(`backend/requirements-local.txt` adds plotting dependencies `matplotlib` and `seaborn` for local development.)
-
-### 4. Configure environment
-
-Copy `.env.example` to `.env` and fill in the values you need:
+### 3. Configure environment
 
 ```bash
 cp .env.example .env
 ```
 
-The application reads configuration from environment variables (and a local `.env` file when present).
+Key variables (see `.env.example`):
 
-For local development, the database defaults to a SQLite file if `DATABASE_URL` is not set. For PostgreSQL, set `DATABASE_URL` to a valid SQLAlchemy PostgreSQL URL.
+- `SECRET_KEY` and `JWT_SECRET_KEY` — required in production (`>= 32` characters each; safe ephemeral random fallback in development).
+- `DATABASE_URL` — defaults to SQLite (`sqlite:////tmp/agro_db.sqlite`); `postgres://` URLs are normalized to `postgresql://` automatically.
+- `CORS_ORIGINS` — comma-separated list of allowed origins.
+- `ML_ARTIFACTS_DIR` — optional override (defaults to `<repo>/ml/artifacts`).
 
-Configure strong, random values for:
-
-- `SECRET_KEY`
-- `JWT_SECRET_KEY`
-
-For external integrations, configure only the values you intend to use, such as:
-
-- `OPENWEATHER_API_KEY` for weather-provider access.
-- `CORS_ORIGINS` for explicitly allowed browser origins.
-- Database credentials and `DATABASE_URL` for PostgreSQL.
-- MQTT broker settings when running the optional IoT worker.
-
-Never commit real credentials or production environment files. Production startup requires strong secret values to be supplied through the deployment environment.
-
-### 5. Run the backend
+### 4. Run database migrations & start the server
 
 ```bash
 cd backend
-python run.py
+export DATABASE_URL=sqlite:////tmp/agro_dev.sqlite
+export FLASK_APP=run.py
+python -m flask db upgrade
+FLASK_ENV=development PORT=5001 python run.py
 ```
 
-The development entry point defaults to port **5001** (or the port specified by `PORT`). Open:
+Open **http://127.0.0.1:5001**.
 
-- Application: http://localhost:5001/
-- Health: http://localhost:5001/health
-- Readiness: http://localhost:5001/ready
-- Prometheus metrics: http://localhost:5001/metrics
+| URL | Purpose |
+|---|---|
+| `http://127.0.0.1:5001/` | Web application (Overview, Crop Yield, Plant Disease, Model Transparency) |
+| `http://127.0.0.1:5001/health` | Process & DB health probe |
+| `http://127.0.0.1:5001/ready` | Readiness probe |
+| `http://127.0.0.1:5001/metrics` | Prometheus metrics |
 
-Database migrations are managed with Flask-Migrate. From the `backend/` directory, use the repository's migration workflow (for example, `flask db upgrade`) after setting the correct environment and Flask application configuration. Do not run destructive schema operations against a database containing data.
+---
 
-## ML development
+## API Overview
 
-Install the ML dependencies in the same virtual environment or a separate environment as appropriate:
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/ml/models` | Model cards, test metrics, per-class F1 & limitations |
+| `GET` | `/api/ml/crop-yield/options` | Supported crops, states & seasons |
+| `POST` | `/api/ml/crop-yield/predict` | Pre-season crop-yield prediction |
+| `POST` | `/api/ml/plant-disease/predict` | Multipart leaf image upload (`image`, JPG/PNG/WebP, max 8 MB) |
+| `POST` | `/api/auth/register` / `/login` / `/logout` | User auth endpoints |
+| `GET` | `/api/auth/me` | Current authenticated profile |
+
+All `/api/ml/*` endpoints require `Authorization: Bearer <token>`.
+
+---
+
+## ML Commands (Training, Evaluation & Inference)
+
+Install training dependencies first if running experiments:
 
 ```bash
 pip install -r ml/requirements-ml.txt
 ```
 
-### Crop-yield model
-
 ```bash
-python -m ml.crop_yield.train
-python -m ml.crop_yield.evaluate
+# Crop yield
+python -m ml.crop_yield.evaluate --min-n 1 --no-write   # include low-sample crops (e.g. Coconut)
 python -m ml.crop_yield.predict
+
+# Plant disease (evaluates production MobileNetV3Small + LogReg head)
+python -m ml.plant_disease.evaluate test                # read-only (does not overwrite artifacts)
+python -m ml.plant_disease.predict /path/to/leaf.jpg
 ```
 
-### Plant-disease model
+---
+
+## Testing
 
 ```bash
-python -m ml.plant_disease.train
-python -m ml.plant_disease.evaluate val
-python -m ml.plant_disease.predict /path/to/plant-image.jpg
-```
-
-Run the final test evaluation only when intentionally producing a final evaluation result; do not repeatedly tune against the test set. Training can be resource-intensive, particularly for image models.
-
-### ML tests
-
-```bash
-python -m pytest ml/tests
-```
-
-## API overview
-
-The backend exposes route groups for authentication, ML predictions, farms, sensors, history, weather, and recommendations.
-
-The ML API includes the following capabilities (subject to the configured model artifacts and application version):
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/ml/models` | Model cards and available evaluation metadata |
-| `GET /api/ml/crop-yield/options` | Supported crop, state, and season options |
-| `POST /api/ml/crop-yield/predict` | Crop-yield prediction |
-| `POST /api/ml/plant-disease/predict` | Plant-disease image prediction |
-
-Protected API requests require a valid JWT in the `Authorization: Bearer <token>` header. The browser experience may provide a demo entry point, but that does not make protected API routes public or remove the need for endpoint-level authorization.
-
-The demo session (`GET /`) receives a server-minted JWT for a built-in `demo@agrosaas.local` identity. The account is exclusively system-owned: registration refuses the reserved email, login rejects the `demo` role, and token issuance fails closed unless the account carries the system marker. The token carries a signed `demo` claim and is **read-only**: every non-GET request under `/api/` is rejected with `403` for demo tokens — except the two ML inference endpoints (`POST /api/ml/crop-yield/predict`, `POST /api/ml/plant-disease/predict`), which run full input validation but persist no `PredictionHistory` or any other record for demo identities. Login-issued tokens never carry the claim and are unaffected.
-
-For exact request and response schemas, inspect the API route implementations and schema definitions in `backend/app/api/` and `backend/app/schemas.py`.
-
-## Testing and quality checks
-
-Run the backend and ML suites independently:
-
-```bash
-# Backend tests
+# Backend tests (from backend/)
 cd backend
-python -m pytest
+DATABASE_URL=sqlite:////tmp/agro_test.sqlite \
+JWT_SECRET_KEY=ci-test-secret-key-0123456789abcdef \
+SECRET_KEY=ci-test-secret-key-0123456789abcdef \
+python -m pytest tests -q
 
-# ML tests (from repository root)
+# ML tests (from repo root)
 cd ..
-python -m pytest ml/tests
+python -m pytest ml/tests -q
 ```
 
-The GitHub Actions workflow in `.github/workflows/` is the source of truth for CI commands and supported runtime versions. Run the same checks locally before opening a pull request. Do not interpret a successful import or application startup as proof of model quality.
+---
 
 ## Docker
-
-A Docker Compose configuration is provided for the API, PostgreSQL, Redis, Prometheus, and Nginx. Review the compose file and supply its required environment variables before starting the stack:
 
 ```bash
 docker compose config
 docker compose up --build
 ```
 
-The compose stack is optional. The core application and ML workflows do not require physical IoT hardware. Review ports, persistent volumes, secrets, TLS certificates, and service dependencies before using the compose configuration outside local development.
+The Docker image (`backend/Dockerfile`) copies `ml/artifacts/` directly into `/app/ml_artifacts` and runs Gunicorn with `--workers 1 --threads 2 --timeout 120` to bound TensorFlow memory usage.
 
-## Security and operational notes
+---
 
-- Keep production secrets in the hosting provider's secret/environment manager.
-- Use HTTPS in deployed environments.
-- Restrict CORS to known frontend origins.
-- Keep JWT-protected endpoints and ownership checks enabled.
-- Validate uploaded image type, size, and content before inference.
-- Treat model outputs as decision support, not a substitute for agronomic expertise.
-- Monitor health/readiness endpoints and application logs.
-- Back up the database and model artifacts before migrations or deployment changes.
-- Do not expose training, model-management, or device-administration operations without appropriate authorization.
+## Security & Known Limitations
 
-## Known limitations
-
-- Crop-yield overall test R² (`0.985`) is heavily influenced by 25 Coconut outlier rows (possible mixed unit convention in the source dataset); excluding Coconut, test R² is `0.684` (`n=3,001`). Dataset-level performance does not establish farm-level accuracy.
-- Plant-disease evaluation is based on a PlantVillage-domain dataset. Images captured in real field conditions can differ substantially.
-- Weather city-name lookups currently append `,IN` (use `lat`/`lon` for non-India coordinates).
-- Weather and IoT functionality depends on external services, credentials, broker availability, and configured hardware. Sample ESP32 firmware (`iot/esp32/main.ino`) includes placeholder values for `humidity` and `ph_level`.
-- Render free-tier memory constraints (512 MB RAM) with TensorFlow 2.16 + MobileNetV3Small have not been live-verified.
-- Some model training/fine-tuning workflows are intended for experimentation and are not part of the production inference path.
-- A frontend build or passing API tests does not replace browser-based usability, accessibility, and responsive testing.
-
-## Contributing
-
-1. Create a focused feature or fix branch from `main`.
-2. Keep changes scoped and avoid committing datasets, generated caches, secrets, or temporary model files.
-3. Add or update tests for behavioral changes.
-4. Run the relevant backend, frontend, and ML checks.
-5. Document model/data changes, including evaluation split and metrics.
-6. Open a pull request with a clear summary, test evidence, and known limitations.
-
-## License
-
-No license is currently declared in this repository. Unless and until a license is added, all rights remain with the copyright holder; do not assume the code is available for reuse or redistribution.
+- **Security**: Strong production secret enforcement (`>= 32` chars), `pbkdf2:sha256` password hashing, strict image extension/size/`PIL.Image.verify()` validation, EXIF transposition, in-memory image processing (no uploaded images saved to disk), security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), and `/metrics` denied at Nginx.
+- **Crop yield**: Overall test R² (`0.9850`) is driven by 25 Coconut outlier rows (excluding Coconut: R² `0.6844`, MAE `1.20`). Do not treat state-level historical estimates as farm-level guarantees.
+- **Plant disease**: Evaluated on PlantVillage lab images only; no independent smartphone field dataset or OOD/non-plant rejection is implemented. Always confirm important decisions with an agricultural expert.
+- **Mobile camera**: Rear-camera capture (`capture="environment"`) requires **HTTPS** on real Android/iOS browsers; gallery/file upload works everywhere.
+- **Deployment**: Render free tier (`512 MB` RAM) with TensorFlow 2.16 + MobileNetV3Small has not been live-profiled.

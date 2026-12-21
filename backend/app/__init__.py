@@ -28,24 +28,13 @@ def create_app(config_class=Config):
     app.logger.setLevel(logging.INFO)
     app.logger.info('AgroSaaS API Startup')
 
-    # Register Blueprints
+    # Register Blueprints (core AI/ML + auth + demo home only)
     from .api.auth import auth_bp
-    from .api.sensors import sensors_bp
-    from .api.history import history_bp
     from .api.home import home_bp
-    from .api.farms import farms_bp
-    from .api.weather import weather_bp
-    from .api.recommendations import recommendations_bp
-
     from .api.ml import ml_bp
     app.register_blueprint(home_bp)
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(ml_bp, url_prefix='/api/ml')
-    app.register_blueprint(farms_bp, url_prefix='/api/farms')
-    app.register_blueprint(sensors_bp, url_prefix='/api/sensors')
-    app.register_blueprint(history_bp, url_prefix='/api/history')
-    app.register_blueprint(weather_bp, url_prefix='/api/weather')
-    app.register_blueprint(recommendations_bp, url_prefix='/api/recommendations')
 
     # Error Handlers
     @app.errorhandler(404)
@@ -127,15 +116,13 @@ def create_app(config_class=Config):
 
     @app.route('/health')
     def health_check():
-        """Hardened Health check endpoint for Render zero-downtime deployment."""
-        from .utils.weather import weather_service
+        """Hardened Health check endpoint for zero-downtime deployment."""
         from .services.ml_service import YIELD_BUNDLE, DISEASE_HEAD
 
         status = {
             "status": "ok",
             "ai": "integrated" if (YIELD_BUNDLE.exists() and DISEASE_HEAD.exists()) else "unavailable",
             "db": "disconnected",
-            "cache": "redis" if weather_service.redis is not None else "in-memory"
         }
         
         try:

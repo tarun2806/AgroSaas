@@ -8,7 +8,4 @@ psycopg[binary]==3.2.13
 python-dotenv
 gunicorn
 flask-cors
-requests
 prometheus-client
-paho-mqtt
-redis

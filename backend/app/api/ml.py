@@ -20,7 +20,6 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from prometheus_client import Counter, Histogram
 
-from ..models import db, PredictionHistory
 from ..services.ml_service import (ModelUnavailable, get_yield_predictor,
                                    predict_disease_image)
 
@@ -34,9 +33,6 @@ PREDICTIONS = Counter(
 INFERENCE_LATENCY = Histogram(
     "agrosaas_inference_seconds",
     "Model inference latency", ["model"])
-HISTORY_FAILURES = Counter(
-    "agrosaas_history_write_failures_total",
-    "Prediction-history persistence failures", ["kind"])
 
 # --- lightweight per-user rate limit (in-memory, sliding window) ---
 RATE_LIMIT = 30          # requests
@@ -254,24 +250,6 @@ def yield_predict():
         ],
     }
 
-    user_id = get_jwt_identity()
-    if user_id and not _is_demo():
-        try:
-            db.session.add(PredictionHistory(
-                user_id=uuid.UUID(str(user_id)), prediction_type="yield",
-                inputs={"crop": crop, "state": state, "season": season,
-                        "crop_year": year,
-                        # NaN is not valid JSON (breaks PostgreSQL JSONB) —
-                        # store null for missing lags instead.
-                        "lags": {k: (None if isinstance(v, float) and
-                                     math.isnan(v) else v)
-                                 for k, v in lags.items()}},
-                result=str(round(pred, 4))))
-            db.session.commit()
-        except Exception as e:
-            HISTORY_FAILURES.labels(kind="yield").inc()
-            logger.warning("history write failed: %s", e)
-            db.session.rollback()
     return jsonify(resp), 200
 
 
@@ -338,15 +316,4 @@ def disease_predict():
         ],
     }
 
-    if not _is_demo():
-        try:
-            db.session.add(PredictionHistory(
-                user_id=uuid.UUID(str(user_id)), prediction_type="disease",
-                inputs={"filename": f.filename, "size_bytes": len(data)},
-                result=cls, confidence=result["top_k"][0]["confidence"]))
-            db.session.commit()
-        except Exception as e:
-            HISTORY_FAILURES.labels(kind="disease").inc()
-            logger.warning("history write failed: %s", e)
-            db.session.rollback()
     return jsonify(resp), 200

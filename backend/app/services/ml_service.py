@@ -109,14 +109,15 @@ def predict_disease_image(image_bytes: bytes) -> dict:
     import io
     import numpy as np
     import tensorflow as tf
-    from PIL import Image
+    from PIL import Image, ImageOps
 
-    # validate + normalize to RGB JPEG (Phase-3 pipeline used decode_jpeg)
-    # done before model load so corrupt uploads fail fast
+    # validate + apply EXIF orientation + normalize to RGB JPEG
+    # (Phase-3 pipeline used decode_jpeg); done before model load so corrupt uploads fail fast
     try:
         img = Image.open(io.BytesIO(image_bytes))
         img.verify()
-        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        img = Image.open(io.BytesIO(image_bytes))
+        img = ImageOps.exif_transpose(img).convert("RGB")
     except Exception as e:
         raise ValueError(f"invalid or corrupted image: {e}")
     buf = io.BytesIO()

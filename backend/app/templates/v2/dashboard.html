@@ -3,408 +3,643 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AgroSaaS — Agricultural Intelligence Platform</title>
+<title>AgroSaaS — AI/ML Agricultural Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
   tailwind.config = {
     theme: { extend: {
       colors: {
-        ink: { 950:'#060b09', 900:'#0a120e', 800:'#101b15', 700:'#1a2b21' },
-        leaf: { 300:'#6ee7b7', 400:'#34d399', 500:'#10b981', 600:'#059669' },
-        sky:  { 400:'#38bdf8' },
-        warn: { 400:'#fbbf24' },
-        bad:  { 400:'#fb7185' },
+        canvas: '#F6F7F4',
+        surface: '#FFFFFF',
+        subtle: '#EEF1EB',
+        line: '#DCE2D7',
+        forest: { 950: '#0F1F17', 900: '#152A20', 800: '#1D3A2C', 700: '#27513D' },
+        moss: { 700: '#166534', 600: '#1B6B45', 500: '#228054', 100: '#E3F1E8', 50: '#F1F8F3' },
+        ink: { DEFAULT: '#14231B', muted: '#526358', faint: '#76867B' },
+        amberx: { 700: '#92400E', 100: '#FEF3C7', 200: '#FDE68A' },
+        skyx: { 700: '#075985', 100: '#E0F2FE', 200: '#BAE6FD' },
+        rosex: { 700: '#9F1239', 100: '#FFE4E6', 200: '#FECDD3' },
       },
-      fontFamily: { sans: ['Inter','system-ui','sans-serif'] },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        serif: ['Fraunces', 'Georgia', 'serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(15, 31, 23, 0.04), 0 6px 20px -10px rgba(15, 31, 23, 0.08)',
+        lift: '0 10px 30px -12px rgba(15, 31, 23, 0.14)',
+      },
     }},
   };
 </script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
-  body { background:#060b09; color:#e7f0ea; font-family:'Inter',system-ui,sans-serif; }
-  .card { background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08); border-radius:1rem; }
-  .card-hover { transition:all .25s ease; }
-  .card-hover:hover { border-color:rgba(52,211,153,.35); transform:translateY(-2px); }
-  .nav-btn { display:flex; align-items:center; gap:.8rem; width:100%; padding:.7rem 1rem;
-    border-radius:.75rem; color:#9fb3a8; font-weight:500; font-size:.9rem;
-    border-left:3px solid transparent; transition:all .2s ease; text-align:left; }
-  .nav-btn:hover { color:#fff; background:rgba(255,255,255,.05); }
-  .nav-btn.active { color:#fff; background:rgba(16,185,129,.12); border-left-color:#10b981; }
-  .nav-btn i { width:1.1rem; text-align:center; }
-  .mono { font-family:'JetBrains Mono',monospace; }
-  .badge { display:inline-flex; align-items:center; gap:.35rem; padding:.2rem .6rem;
-    border-radius:999px; font-size:.72rem; font-weight:600; letter-spacing:.02em; }
-  .b-info { background:rgba(56,189,248,.12); color:#7dd3fc; border:1px solid rgba(56,189,248,.3); }
-  .b-low  { background:rgba(52,211,153,.12); color:#6ee7b7; border:1px solid rgba(52,211,153,.3); }
-  .b-med  { background:rgba(251,191,36,.12); color:#fcd34d; border:1px solid rgba(251,191,36,.3); }
-  .b-high { background:rgba(251,113,133,.12); color:#fda4af; border:1px solid rgba(251,113,133,.3); }
-  .field label { display:block; font-size:.75rem; font-weight:600; color:#8fa89a;
-    text-transform:uppercase; letter-spacing:.06em; margin-bottom:.35rem; }
+  :root {
+    --canvas: #F6F7F4;
+    --surface: #FFFFFF;
+    --line: #DCE2D7;
+    --ink: #14231B;
+    --muted: #526358;
+    --accent: #1B6B45;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 31, 23, 0.04), 0 6px 20px -12px rgba(15, 31, 23, 0.07);
+  }
+  .card-soft {
+    background: #F0F3EC;
+    border: 1px solid #E1E6DA;
+    border-radius: 12px;
+  }
+  .card-interactive {
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: #B9C8B2;
+    box-shadow: 0 12px 28px -14px rgba(15, 31, 23, 0.14);
+  }
+
+  /* Sidebar nav */
+  .side-nav {
+    background: #112219;
+    color: #D7E4DB;
+  }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    padding: .62rem .85rem;
+    border-radius: 10px;
+    font-size: .875rem;
+    font-weight: 500;
+    color: #9BB1A3;
+    background: transparent;
+    border: 1px solid transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .nav-btn:hover { color: #FFFFFF; background: rgba(255,255,255,.06); }
+  .nav-btn.active {
+    color: #FFFFFF;
+    background: #1E3E2D;
+    border-color: rgba(134, 239, 172, .18);
+  }
+  .nav-btn i { width: 1.05rem; text-align: center; font-size: .85rem; }
+
+  /* Mobile nav pills */
+  .mob-btn {
+    padding: .42rem .8rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #46574C;
+    background: #FFFFFF;
+    border: 1px solid #DCE2D7;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .mob-btn.active {
+    color: #FFFFFF;
+    background: #163022;
+    border-color: #163022;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .22rem .62rem;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .01em;
+    border: 1px solid transparent;
+  }
+  .b-ok   { background: #E3F1E8; color: #166534; border-color: #C2E0CC; }
+  .b-info { background: #E0F2FE; color: #075985; border-color: #BAE6FD; }
+  .b-warn { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+  .b-err  { background: #FFE4E6; color: #9F1239; border-color: #FECDD3; }
+  .b-neut { background: #EFF2EC; color: #44554A; border-color: #DCE2D7; }
+
+  /* Form controls */
+  .field label {
+    display: block;
+    font-size: .72rem;
+    font-weight: 600;
+    color: #43554A;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: .35rem;
+  }
   .field input, .field select, .field textarea {
-    width:100%; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);
-    border-radius:.65rem; padding:.6rem .8rem; color:#e7f0ea; font-size:.9rem; outline:none;
-    transition:border-color .2s; }
-  .field input:focus, .field select:focus { border-color:#10b981; }
-  .field select option { background:#0a120e; color:#e7f0ea; }
-  .field .hint { font-size:.72rem; color:#7d9484; margin-top:.3rem; line-height:1.4; }
-  .btn { display:inline-flex; align-items:center; gap:.5rem; padding:.6rem 1.2rem;
-    border-radius:.7rem; font-weight:600; font-size:.85rem; cursor:pointer;
-    transition:all .2s ease; border:1px solid transparent; }
-  .btn-primary { background:#10b981; color:#04110b; }
-  .btn-primary:hover { background:#34d399; }
-  .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
-  .btn-ghost { background:rgba(255,255,255,.05); color:#cfe0d5; border-color:rgba(255,255,255,.1); }
-  .btn-ghost:hover { background:rgba(255,255,255,.1); }
-  .btn-danger { background:rgba(251,113,133,.12); color:#fda4af; border-color:rgba(251,113,133,.3); }
-  .view { display:none; }
-  .view.active { display:block; }
-  .metric-num { font-size:1.9rem; font-weight:800; letter-spacing:-.02em; }
-  .metric-lbl { font-size:.72rem; color:#8fa89a; text-transform:uppercase; letter-spacing:.08em; }
-  .limitation { display:flex; gap:.5rem; font-size:.8rem; color:#fcd34d; }
-  .limitation i { margin-top:.15rem; }
-  .dropzone { border:2px dashed rgba(255,255,255,.15); border-radius:1rem;
-    padding:2.5rem 1rem; text-align:center; cursor:pointer; transition:all .2s; }
-  .dropzone:hover, .dropzone.drag { border-color:#10b981; background:rgba(16,185,129,.05); }
-  .scroll-x { overflow-x:auto; }
-  .prose-note { font-size:.85rem; color:#a9bfb2; line-height:1.6; }
-  .topbar { position:sticky; top:0; z-index:40; backdrop-filter:blur(12px);
-    background:rgba(6,11,9,.8); border-bottom:1px solid rgba(255,255,255,.07); }
-  ::-webkit-scrollbar { width:8px; height:8px; }
-  ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.12); border-radius:8px; }
-  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.35} }
-  .live-dot { width:8px;height:8px;border-radius:50%;background:#34d399;display:inline-block;
-    animation:pulse-dot 2s infinite; }
-  @media (max-width:1023px){ aside{display:none} }
+    width: 100%;
+    background: #FFFFFF;
+    border: 1px solid #CED6C9;
+    border-radius: 10px;
+    padding: .58rem .78rem;
+    color: #14231B;
+    font-size: .89rem;
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: #1B6B45;
+    box-shadow: 0 0 0 3px rgba(27, 107, 69, .14);
+  }
+  .field select option { background: #FFFFFF; color: #14231B; }
+  .field .hint { font-size: .72rem; color: #6B7C71; margin-top: .28rem; line-height: 1.38; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .6rem 1.15rem;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: .85rem;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all .15s ease;
+  }
+  .btn-primary { background: #1B6B45; color: #FFFFFF; }
+  .btn-primary:hover { background: #145336; }
+  .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-secondary { background: #FFFFFF; color: #182920; border-color: #CFD8C9; }
+  .btn-secondary:hover { background: #F0F3EC; border-color: #BAC7B2; }
+  .btn-danger { background: #FFF1F2; color: #9F1239; border-color: #FECDD3; }
+  .btn-danger:hover { background: #FFE4E6; }
+  .btn-sm { padding: .38rem .72rem; font-size: .76rem; border-radius: 8px; }
+  @media (max-width: 639px) {
+    .btn-sm, .mob-btn { min-height: 40px; }
+    .btn-sm { padding: .5rem .85rem; }
+  }
+
+  .pill-tab {
+    padding: .34rem .78rem;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 600;
+    color: #526358;
+    background: #EFF2EC;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .pill-tab.active {
+    background: #142A1E;
+    color: #FFFFFF;
+  }
+
+  /* Views */
+  .view { display: none; animation: viewIn .18s ease; }
+  .view.active { display: block; }
+  @keyframes viewIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Upload dropzone */
+  .dropzone {
+    border: 2px dashed #C5D1BE;
+    background: #F9FAF7;
+    border-radius: 14px;
+    padding: 2.3rem 1.2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all .18s ease;
+  }
+  .dropzone:hover, .dropzone.drag {
+    border-color: #1B6B45;
+    background: #F1F8F3;
+  }
+  .dropzone:focus-visible {
+    outline: none;
+    border-color: #1B6B45;
+    box-shadow: 0 0 0 3px rgba(27, 107, 69, .18);
+  }
+
+  /* Limitation callout */
+  .caveat {
+    display: flex;
+    gap: .55rem;
+    align-items: flex-start;
+    padding: .62rem .8rem;
+    border-radius: 10px;
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #78350F;
+    font-size: .78rem;
+    line-height: 1.45;
+  }
+  .caveat i { margin-top: .18rem; color: #B45309; flex-shrink: 0; }
+
+  .metric-val { font-family: 'JetBrains Mono', monospace; font-size: 1.45rem; font-weight: 600; color: #12231A; letter-spacing: -.02em; }
+  .metric-lbl { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: #64756A; }
+
+  /* Subtle botanical grid accent for hero */
+  .hero-pattern {
+    background-image:
+      radial-gradient(circle at 88% 18%, rgba(27, 107, 69, .09), transparent 42%),
+      radial-gradient(circle at 96% 88%, rgba(180, 83, 9, .06), transparent 36%),
+      linear-gradient(to right, rgba(20, 35, 27, .025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(20, 35, 27, .025) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+  }
+
+  .scroll-x { overflow-x: auto; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #C8D1C4; border-radius: 999px; }
+  ::-webkit-scrollbar-track { background: transparent; }
 </style>
 </head>
 <body>
 
 <div class="flex min-h-screen">
-  <!-- ============ SIDEBAR ============ -->
-  <aside class="w-72 shrink-0 border-r border-white/5 bg-ink-900/60 backdrop-blur flex flex-col sticky top-0 h-screen">
-    <div class="px-6 pt-7 pb-5">
+  <!-- ================= DESKTOP SIDEBAR ================= -->
+  <aside class="side-nav hidden lg:flex w-64 xl:w-[272px] shrink-0 flex-col sticky top-0 h-screen">
+    <div class="px-6 pt-6 pb-5 border-b border-white/10">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-leaf-500 flex items-center justify-center shadow-lg shadow-emerald-900/50">
-          <i class="fa-solid fa-leaf text-ink-950 text-lg"></i>
+        <div class="w-9 h-9 rounded-xl bg-emerald-400/15 border border-emerald-300/30 flex items-center justify-center">
+          <i class="fa-solid fa-seedling text-emerald-300 text-base"></i>
         </div>
         <div>
-          <h1 class="text-xl font-extrabold tracking-tight">AgroSaaS</h1>
-          <p class="text-[10px] uppercase tracking-[0.2em] text-slate-500 font-semibold">AI/ML Platform</p>
+          <h1 class="font-serif text-xl font-semibold tracking-tight text-white leading-none">AgroSaaS</h1>
+          <p class="text-[10px] uppercase tracking-[0.18em] text-emerald-200/70 font-medium mt-1">ML Field Intelligence</p>
         </div>
       </div>
     </div>
 
-    <nav class="flex-1 px-3 space-y-1 overflow-y-auto">
-      <p class="px-3 pt-2 pb-1 text-[10px] uppercase tracking-[0.18em] text-slate-600 font-bold">Predict</p>
-      <button class="nav-btn active" data-view="overview" onclick="showView('overview')"><i class="fa-solid fa-compass"></i>Overview</button>
-      <button class="nav-btn" data-view="yield" onclick="showView('yield')"><i class="fa-solid fa-chart-line"></i>Yield Prediction</button>
-      <button class="nav-btn" data-view="disease" onclick="showView('disease')"><i class="fa-solid fa-bacterium"></i>Disease Detection</button>
-      <p class="px-3 pt-4 pb-1 text-[10px] uppercase tracking-[0.18em] text-slate-600 font-bold">Analyze</p>
-      <button class="nav-btn" data-view="models" onclick="showView('models')"><i class="fa-solid fa-brain"></i>Model Performance</button>
-      <button class="nav-btn" data-view="weather" onclick="showView('weather')"><i class="fa-solid fa-cloud-sun"></i>Weather Intelligence</button>
-      <button class="nav-btn" data-view="recs" onclick="showView('recs')"><i class="fa-solid fa-list-check"></i>Recommendations</button>
-      <p class="px-3 pt-4 pb-1 text-[10px] uppercase tracking-[0.18em] text-slate-600 font-bold">Data</p>
-      <button class="nav-btn" data-view="field" onclick="showView('field')"><i class="fa-solid fa-tractor"></i>Farms &amp; Sensors</button>
-      <button class="nav-btn" data-view="history" onclick="showView('history')"><i class="fa-solid fa-clock-rotate-left"></i>Prediction History</button>
+    <nav class="flex-1 px-3 py-4 space-y-5 overflow-y-auto" aria-label="Primary navigation">
+      <div class="space-y-1">
+        <p class="px-3 pb-1 text-[10px] uppercase tracking-[0.16em] text-emerald-200/45 font-semibold">AI / ML Platform</p>
+        <button class="nav-btn active" data-view="overview" onclick="showView('overview')"><i class="fa-solid fa-compass"></i>Overview</button>
+        <button class="nav-btn" data-view="yield" onclick="showView('yield')"><i class="fa-solid fa-chart-line"></i>Crop Yield Prediction</button>
+        <button class="nav-btn" data-view="disease" onclick="showView('disease')"><i class="fa-solid fa-microscope"></i>Plant Disease Classification</button>
+        <button class="nav-btn" data-view="models" onclick="showView('models')"><i class="fa-solid fa-flask"></i>Model Transparency</button>
+      </div>
     </nav>
 
-    <div class="p-4 border-t border-white/5">
-      <div class="card p-3 flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-ink-700 border border-white/10 flex items-center justify-center">
-          <i class="fa-solid fa-seedling text-leaf-400"></i>
+    <div class="p-4 border-t border-white/10 space-y-2.5">
+      <div class="rounded-xl bg-white/[0.06] border border-white/10 p-3 flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-emerald-400/15 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-code-branch text-emerald-300 text-xs"></i>
         </div>
         <div class="min-w-0">
-          <p id="userName" class="text-sm font-bold truncate">Demo session</p>
-          <p class="text-[11px] text-slate-500 truncate">Shared demo data · read-only</p>
+          <p class="text-xs font-semibold text-white truncate">Open-source project</p>
+          <p class="text-[11px] text-emerald-200/60 truncate">Offline ML · real inference</p>
         </div>
       </div>
-      <p class="mt-3 text-[10px] text-slate-600 leading-relaxed px-1">
-        Demonstration instance — all predictions are served by the real
-        trained models. Data is shared, not private.
+      <p class="text-[10px] text-emerald-200/45 leading-relaxed px-1">
+        Predictions run against packaged models offline. No mock outputs or synthetic metrics.
       </p>
     </div>
   </aside>
 
-  <!-- ============ MAIN ============ -->
-  <main class="flex-1 min-w-0">
-    <header class="topbar px-6 lg:px-10 h-16 flex items-center justify-between">
-      <div>
-        <h2 id="viewTitle" class="text-lg font-bold">Overview</h2>
-        <p id="viewSub" class="text-xs text-slate-500">Agricultural intelligence, explained.</p>
+  <!-- ================= MAIN COLUMN ================= -->
+  <div class="flex-1 min-w-0 flex flex-col">
+    <!-- Topbar -->
+    <header class="sticky top-0 z-30 bg-canvas/90 backdrop-blur border-b border-line px-5 lg:px-9 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="lg:hidden w-8 h-8 rounded-lg bg-forest-900 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-seedling text-emerald-300 text-sm"></i>
+        </div>
+        <div class="min-w-0">
+          <h2 id="viewTitle" class="font-serif text-lg font-semibold text-ink leading-tight truncate">Overview</h2>
+          <p id="viewSub" class="text-xs text-ink-muted truncate">Agricultural machine learning, honestly evaluated.</p>
+        </div>
       </div>
-      <div id="sessionBanner" class="hidden items-center gap-2 badge b-high">
-        <i class="fa-solid fa-triangle-exclamation"></i> Demo session unavailable — data may not load
-      </div>
-      <div id="demoBadge" class="hidden items-center gap-2 badge b-info">
-        <i class="fa-solid fa-eye"></i> Read-only demo
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="sessionBanner" class="hidden badge b-err"><i class="fa-solid fa-triangle-exclamation"></i> Session unavailable</span>
+        <span class="badge b-neut"><i class="fa-solid fa-code-branch text-moss-600"></i> Open source</span>
+        <button class="btn btn-secondary btn-sm hidden sm:inline-flex" onclick="showView('models')">
+          <i class="fa-solid fa-chart-simple text-moss-600"></i> Model cards
+        </button>
       </div>
     </header>
-    <nav class="lg:hidden flex gap-1.5 overflow-x-auto px-4 py-2.5 border-b border-white/5 bg-ink-900/80" aria-label="Mobile navigation">
-      <button class="nav-btn !w-auto !py-1.5 !px-3 !text-xs whitespace-nowrap active" data-view="overview" onclick="showView('overview')">Overview</button>
-      <button class="nav-btn !w-auto !py-1.5 !px-3 !text-xs whitespace-nowrap" data-view="yield" onclick="showView('yield')">Yield</button>
-      <button class="nav-btn !w-auto !py-1.5 !px-3 !text-xs whitespace-nowrap" data-view="disease" onclick="showView('disease')">Disease</button>
-      <button class="nav-btn !w-auto !py-1.5 !px-3 !text-xs whitespace-nowrap" data-view="models" onclick="showView('models')">Models</button>
-      <button class="nav-btn !w-auto !py-1.5 !px-3 !text-xs whitespace-nowrap" data-view="weather" onclick="showView('weather')">Weather</button>
-      <button class="nav-btn !w-auto !py-1.5 !px-3 !text-xs whitespace-nowrap" data-view="recs" onclick="showView('recs')">Recs</button>
-      <button class="nav-btn !w-auto !py-1.5 !px-3 !text-xs whitespace-nowrap" data-view="field" onclick="showView('field')">Farms</button>
-      <button class="nav-btn !w-auto !py-1.5 !px-3 !text-xs whitespace-nowrap" data-view="history" onclick="showView('history')">History</button>
+
+    <!-- Mobile Navigation -->
+    <nav class="lg:hidden flex gap-2 overflow-x-auto px-4 py-2.5 border-b border-line bg-surface" aria-label="Mobile navigation">
+      <button class="mob-btn active" data-view="overview" onclick="showView('overview')">Overview</button>
+      <button class="mob-btn" data-view="yield" onclick="showView('yield')">Crop Yield</button>
+      <button class="mob-btn" data-view="disease" onclick="showView('disease')">Disease</button>
+      <button class="mob-btn" data-view="models" onclick="showView('models')">Models</button>
     </nav>
 
-    <div class="px-6 lg:px-10 py-8 max-w-6xl mx-auto space-y-8">
+    <!-- Content -->
+    <main class="flex-1 px-5 lg:px-9 py-7 max-w-[1220px] w-full mx-auto">
 
-      <!-- ================= OVERVIEW ================= -->
-      <section id="view-overview" class="view active space-y-8">
-        <div class="card p-8 lg:p-10 relative overflow-hidden">
-          <div class="absolute -top-20 -right-20 w-72 h-72 bg-leaf-500/10 rounded-full blur-3xl pointer-events-none"></div>
-          <p class="text-[11px] uppercase tracking-[0.25em] text-leaf-400 font-bold mb-3">What this is</p>
-          <h3 class="text-2xl lg:text-3xl font-extrabold leading-tight max-w-2xl">
-            Production ML pipelines for crop yield forecasting and plant disease detection.
-          </h3>
-          <p class="prose-note mt-4 max-w-2xl">
-            AgroSaaS serves two real trained models behind a documented API.
-            Every prediction shows its model name, evaluation metrics, input
-            contract, and known limitations — no mock outputs, no fabricated
-            confidence.
-          </p>
-          <div class="mt-6 flex flex-wrap gap-3">
-            <button class="btn btn-primary" onclick="showView('yield')"><i class="fa-solid fa-chart-line"></i>Try yield prediction</button>
-            <button class="btn btn-ghost" onclick="showView('disease')"><i class="fa-solid fa-image"></i>Analyze a leaf photo</button>
-            <button class="btn btn-ghost" onclick="showView('models')"><i class="fa-solid fa-brain"></i>See model metrics</button>
+      <!-- ============ OVERVIEW ============ -->
+      <section id="view-overview" class="view active space-y-7">
+        <div class="card hero-pattern p-7 lg:p-10">
+          <div class="max-w-3xl">
+            <span class="badge b-ok mb-4"><i class="fa-solid fa-circle-check"></i> Applied AI / ML Portfolio Platform</span>
+            <h3 class="font-serif text-3xl lg:text-4xl font-semibold text-forest-950 tracking-tight leading-[1.15]">
+              Practical machine learning for crop yield forecasting &amp; plant disease diagnosis.
+            </h3>
+            <p class="text-[15px] text-ink-muted leading-relaxed mt-4 max-w-2xl">
+              Two reproducible, offline-packaged ML pipelines served through a JWT-protected Flask API.
+              Every forecast and classification surfaces its exact dataset context, evaluation metrics, and known limitations.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <button class="btn btn-primary" onclick="showView('yield')"><i class="fa-solid fa-chart-line"></i> Run yield forecast</button>
+              <button class="btn btn-secondary" onclick="showView('disease')"><i class="fa-solid fa-upload"></i> Classify leaf photo</button>
+              <button class="btn btn-secondary" onclick="showView('models')"><i class="fa-solid fa-flask"></i> Inspect evaluation</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-8 pt-6 border-t border-line/80">
+            <div class="rounded-xl bg-white/80 border border-line px-4 py-3">
+              <p class="metric-lbl">Deployed Models</p>
+              <p class="metric-val mt-0.5">2</p>
+              <p class="text-[11px] text-ink-muted mt-0.5">Offline artifacts</p>
+            </div>
+            <div class="rounded-xl bg-white/80 border border-line px-4 py-3">
+              <p class="metric-lbl">Disease Classes</p>
+              <p id="kpiClasses" class="metric-val mt-0.5">38</p>
+              <p class="text-[11px] text-ink-muted mt-0.5">MobileNetV3Small GAP</p>
+            </div>
+            <div class="rounded-xl bg-white/80 border border-line px-4 py-3">
+              <p class="metric-lbl">Yield Test Split</p>
+              <p id="kpiYieldN" class="metric-val mt-0.5">3,026</p>
+              <p class="text-[11px] text-ink-muted mt-0.5">Temporal 2017–2020</p>
+            </div>
+            <div class="rounded-xl bg-white/80 border border-line px-4 py-3">
+              <p class="metric-lbl">Disease Test Split</p>
+              <p id="kpiDiseaseN" class="metric-val mt-0.5">8,131</p>
+              <p class="text-[11px] text-ink-muted mt-0.5">Group-constrained</p>
+            </div>
           </div>
         </div>
 
+        <!-- Live model cards -->
         <div>
-          <h4 class="text-sm font-bold uppercase tracking-widest text-slate-500 mb-4">Deployed models</h4>
+          <div class="flex items-center justify-between mb-3.5">
+            <h4 class="text-xs font-bold uppercase tracking-[0.12em] text-ink-muted">Live Model Status</h4>
+            <button class="text-xs font-semibold text-moss-600 hover:underline" onclick="showView('models')">View full transparency report →</button>
+          </div>
           <div id="overviewModels" class="grid md:grid-cols-2 gap-5">
-            <div class="card p-6 card-hover"><p class="text-slate-500 text-sm">Loading model status…</p></div>
+            <div class="card p-6"><p class="text-sm text-ink-muted">Loading model status from <code>/api/ml/models</code>…</p></div>
           </div>
         </div>
 
+        <!-- Architecture strip -->
         <div class="grid md:grid-cols-3 gap-5">
           <div class="card p-5">
-            <i class="fa-solid fa-database text-leaf-400 mb-3"></i>
-            <h5 class="font-bold mb-1">Frozen datasets</h5>
-            <p class="prose-note">Train/val/test splits are frozen and versioned — models are evaluated on held-out data only, with group constraints preventing near-duplicate leakage.</p>
+            <div class="w-9 h-9 rounded-lg bg-moss-100 text-moss-700 flex items-center justify-center mb-3"><i class="fa-solid fa-layer-group"></i></div>
+            <h5 class="font-semibold text-sm text-ink">Leakage-reviewed pipelines</h5>
+            <p class="text-xs text-ink-muted leading-relaxed mt-1.5">Yield uses strictly lagged historical features with temporal splitting; plant disease enforces group constraints to stop near-duplicate leakage.</p>
           </div>
           <div class="card p-5">
-            <i class="fa-solid fa-box-archive text-sky-400 mb-3"></i>
-            <h5 class="font-bold mb-1">Packaged artifacts</h5>
-            <p class="prose-note">Model weights ship inside the repo (including offline MobileNetV3 backbone). Inference needs no network downloads.</p>
+            <div class="w-9 h-9 rounded-lg bg-skyx-100 text-skyx-700 flex items-center justify-center mb-3"><i class="fa-solid fa-box-archive"></i></div>
+            <h5 class="font-semibold text-sm text-ink">Offline-first serving</h5>
+            <p class="text-xs text-ink-muted leading-relaxed mt-1.5">MobileNetV3Small ImageNet weights ship inside the repo alongside serialized scikit-learn pipelines — zero runtime CDN downloads.</p>
           </div>
           <div class="card p-5">
-            <i class="fa-solid fa-gauge-high text-warn-400 mb-3"></i>
-            <h5 class="font-bold mb-1">Measured, not claimed</h5>
-            <p class="prose-note">Metrics on the Model Performance page come from committed evaluation artifacts — MAE, RMSE, R² for yield; accuracy, macro-F1 and per-class scores for disease.</p>
+            <div class="w-9 h-9 rounded-lg bg-amberx-100 text-amberx-700 flex items-center justify-center mb-3"><i class="fa-solid fa-shield-halved"></i></div>
+            <h5 class="font-semibold text-sm text-ink">Focused, validated API</h5>
+            <p class="text-xs text-ink-muted leading-relaxed mt-1.5">Flask REST API with strict input validation, EXIF orientation handling, packaged offline models, and automated tests.</p>
           </div>
         </div>
       </section>
 
-      <!-- ================= YIELD PREDICTION ================= -->
+      <!-- ============ YIELD FORECAST ============ -->
       <section id="view-yield" class="view space-y-6">
-        <div class="grid lg:grid-cols-5 gap-6">
-          <div class="card p-6 lg:col-span-3">
-            <div class="flex items-start justify-between mb-5">
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <div class="card p-6 lg:p-7 lg:col-span-7">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-5 pb-4 border-b border-line">
               <div>
-                <h3 class="font-bold text-lg">Crop Yield Forecast</h3>
-                <p class="prose-note mt-1">Pre-season yield prediction for a state × crop × season combination, using <em>lagged</em> historical features only.</p>
+                <h3 class="font-serif text-xl font-semibold text-ink">Crop Yield Forecast</h3>
+                <p class="text-xs text-ink-muted mt-1">Pre-season regression for a state × crop × season using lagged historical features only.</p>
               </div>
-              <span class="badge b-info"><i class="fa-solid fa-arrow-trend-up"></i> Regression</span>
+              <span class="badge b-info"><i class="fa-solid fa-chart-line"></i> Gradient Boosting</span>
             </div>
-            <form id="yieldForm" class="space-y-4">
+
+            <form id="yieldForm" class="space-y-5">
               <div class="grid sm:grid-cols-3 gap-4">
                 <div class="field"><label for="yCrop">Crop *</label><select id="yCrop" required></select></div>
                 <div class="field"><label for="yState">State *</label><select id="yState" required></select></div>
                 <div class="field"><label for="ySeason">Season *</label><select id="ySeason" required></select></div>
               </div>
-              <div class="grid sm:grid-cols-3 gap-4">
-                <div class="field"><label for="yYear">Crop Year *</label><input id="yYear" type="number" min="1990" max="2030" value="2024" required />
-                  <p class="hint">Target year to forecast for.</p></div>
-                <div class="field"><label for="yLagYield">Prev-year yield lag</label><input id="yLagYield" type="number" step="0.01" min="0" placeholder="e.g. 2.1" />
-                  <p class="hint">Same crop-state-season, previous year (dataset units; see Model Performance).</p></div>
-                <div class="field"><label for="yLagRain">Prev-year rainfall lag</label><input id="yLagRain" type="number" step="0.1" min="0" placeholder="e.g. 900" />
-                  <p class="hint">Previous season rainfall (mm).</p></div>
+
+              <div class="card-soft p-4 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-semibold text-ink">Forecast year &amp; optional historical lags</p>
+                  <span class="badge b-neut">Missing lags imputed</span>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                  <div class="field">
+                    <label for="yYear">Target Crop Year *</label>
+                    <input id="yYear" type="number" min="1990" max="2030" value="2024" required />
+                    <p class="hint">Range 1990–2030.</p>
+                  </div>
+                  <div class="field">
+                    <label for="yLagYield">Previous-year Yield</label>
+                    <input id="yLagYield" type="number" step="0.01" min="0" placeholder="e.g. 2.2" />
+                    <p class="hint">Dataset units (metric tons/ha for grain crops).</p>
+                  </div>
+                  <div class="field">
+                    <label for="yLagRain">Previous-year Rainfall</label>
+                    <input id="yLagRain" type="number" step="0.1" min="0" placeholder="e.g. 900" />
+                    <p class="hint">Annual rainfall (mm).</p>
+                  </div>
+                  <div class="field">
+                    <label for="yLagFert">Previous-year Fertilizer</label>
+                    <input id="yLagFert" type="number" step="0.1" min="0" placeholder="kg/ha" />
+                    <p class="hint">Optional historical input.</p>
+                  </div>
+                  <div class="field sm:col-span-2">
+                    <label for="yLagPest">Previous-year Pesticide</label>
+                    <input id="yLagPest" type="number" step="0.1" min="0" placeholder="kg/ha" />
+                    <p class="hint">Post-planting same-season totals are intentionally excluded to prevent leakage.</p>
+                  </div>
+                </div>
               </div>
-              <div class="grid sm:grid-cols-2 gap-4">
-                <div class="field"><label for="yLagFert">Prev-year fertilizer lag</label><input id="yLagFert" type="number" step="0.1" min="0" placeholder="kg/ha" /></div>
-                <div class="field"><label for="yLagPest">Prev-year pesticide lag</label><input id="yLagPest" type="number" step="0.1" min="0" placeholder="kg/ha" /></div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <button type="submit" id="yieldBtn" class="btn btn-primary"><i class="fa-solid fa-play"></i><span>Run prediction</span></button>
+                <button type="button" class="btn btn-secondary" onclick="resetYieldForm()">Clear lags</button>
               </div>
-              <p class="text-[11px] text-slate-500">Lagged inputs are optional — missing values are handled by the model's trained median-imputation indicators.</p>
-              <button type="submit" id="yieldBtn" class="btn btn-primary"><i class="fa-solid fa-play"></i><span>Run prediction</span></button>
             </form>
           </div>
 
-          <div class="lg:col-span-2 space-y-4">
-            <div class="card p-6">
-              <h4 class="font-bold mb-1">How to read this</h4>
-              <p class="prose-note">The model outputs a state-level average yield for the chosen combination — a planning signal, not a farm measurement. See <b>Model Performance</b> for its real test metrics.</p>
-            </div>
-            <div id="yieldResult" class="card p-6 hidden">
-              <p class="metric-lbl mb-1">Predicted yield</p>
-              <p class="metric-num text-leaf-400"><span id="yieldValue">—</span> <span class="text-base text-slate-400 font-medium" id="yieldUnit"></span></p>
-              <p id="yieldMeta" class="text-xs text-slate-500 mt-2 mono"></p>
+          <div class="lg:col-span-5 space-y-4">
+            <div id="yieldResult" class="card p-6 hidden border-moss-600/30">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="metric-lbl">Estimated Yield</span>
+                <span class="badge b-ok"><i class="fa-solid fa-check"></i> Real inference</span>
+              </div>
+              <div class="flex items-baseline gap-2.5">
+                <span id="yieldValue" class="font-mono text-4xl font-semibold text-forest-950 tracking-tight">—</span>
+                <span id="yieldUnit" class="text-sm text-ink-muted font-medium"></span>
+              </div>
+              <div id="yieldMeta" class="mt-3 flex flex-wrap gap-1.5"></div>
               <div id="yieldLimits" class="mt-4 space-y-2"></div>
             </div>
-            <div id="yieldEmpty" class="card p-6 text-center text-slate-500 text-sm">
-              <i class="fa-solid fa-flask text-2xl mb-2 block text-slate-600"></i>
-              Fill the form and run a prediction — the result appears here with model metadata and limitations.
+
+            <div id="yieldEmpty" class="card p-8 text-center">
+              <div class="w-11 h-11 rounded-full bg-subtle text-ink-muted flex items-center justify-center mx-auto mb-3">
+                <i class="fa-solid fa-chart-line"></i>
+              </div>
+              <p class="text-sm font-semibold text-ink">Ready to forecast</p>
+              <p class="text-xs text-ink-muted mt-1 leading-relaxed">Select a crop, state, and season to run the packaged Gradient Boosting pipeline.</p>
+            </div>
+
+            <div class="card p-5">
+              <p class="text-xs font-semibold text-ink mb-2">Interpretation note</p>
+              <p class="text-xs text-ink-muted leading-relaxed">
+                This model predicts state-level dataset averages — not plot-level agronomic guarantees. Check <strong>Model Transparency</strong> for the full test breakdown including the Coconut mixed-unit outlier effect.
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ================= DISEASE DETECTION ================= -->
+      <!-- ============ DISEASE CLASSIFIER ============ -->
       <section id="view-disease" class="view space-y-6">
-        <div class="grid lg:grid-cols-5 gap-6">
-          <div class="card p-6 lg:col-span-3">
-            <div class="flex items-start justify-between mb-5">
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <div class="card p-6 lg:p-7 lg:col-span-7 space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-line">
               <div>
-                <h3 class="font-bold text-lg">Plant Disease Detection</h3>
-                <p class="prose-note mt-1">Upload a leaf photo — a MobileNetV3Small backbone extracts visual features and a trained classifier head scores 38 plant-disease classes.</p>
+                <h3 class="font-serif text-xl font-semibold text-ink">Plant Disease Classifier</h3>
+                <p class="text-xs text-ink-muted mt-1">Frozen MobileNetV3Small feature extractor (160×160) + Logistic Regression head across 38 classes.</p>
               </div>
-              <span class="badge b-info"><i class="fa-solid fa-microscope"></i> Classification</span>
+              <span class="badge b-info"><i class="fa-solid fa-microscope"></i> 38 Classes</span>
             </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button type="button" id="cameraBtn" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-camera"></i><span>Take photo</span>
+              </button>
+              <button type="button" id="browseBtn" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-folder-open"></i><span>Choose from gallery</span>
+              </button>
+              <input id="diseaseCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+            </div>
+            <p class="text-[11px] text-ink-muted -mt-2">
+              <i class="fa-solid fa-circle-info mr-1 text-moss-600"></i>
+              <strong>Take photo</strong> requests the rear camera on supported mobile browsers. If camera capture is unavailable (e.g. desktop or non-HTTPS), use <strong>Choose from gallery</strong> or drop a file below.
+            </p>
+
             <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Upload a leaf image">
-              <i class="fa-solid fa-cloud-arrow-up text-3xl text-slate-500 mb-3 block"></i>
-              <p class="font-semibold">Drop a leaf image here or click to browse</p>
-              <p class="text-xs text-slate-500 mt-1">JPG / PNG / WebP, max 8 MB</p>
+              <div class="w-12 h-12 rounded-2xl bg-moss-100 text-moss-700 flex items-center justify-center mx-auto mb-3">
+                <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+              </div>
+              <p class="text-sm font-semibold text-ink">Drop a leaf photo here or click to browse</p>
+              <p class="text-xs text-ink-muted mt-1">JPG, PNG, or WebP · max 8 MB · processed in memory only</p>
               <input id="diseaseFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="hidden" />
             </div>
-            <div id="diseasePreview" class="hidden mt-4">
-              <img id="diseaseImg" class="max-h-56 rounded-xl border border-white/10" alt="uploaded leaf" />
-              <p id="diseaseFileName" class="text-xs text-slate-500 mt-2"></p>
+
+            <div id="diseasePreview" class="hidden card-soft p-4 space-y-3">
+              <div class="flex flex-wrap items-center gap-4">
+                <img id="diseaseImg" class="w-24 h-24 object-cover rounded-xl border border-line bg-white" alt="Selected leaf preview" />
+                <div class="flex-1 min-w-0">
+                  <p id="diseaseFileName" class="text-sm font-semibold text-ink truncate"></p>
+                  <p class="text-xs text-ink-muted mt-0.5">EXIF orientation is corrected server-side before MobileNetV3Small inference (160×160, [−1, 1]).</p>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <button id="diseaseBtn" class="btn btn-primary btn-sm" disabled><i class="fa-solid fa-microscope"></i><span>Analyze image</span></button>
+                    <button type="button" id="retakeBtn" class="btn btn-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i><span>Retake</span></button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="clearDiseaseFile()">Remove</button>
+                  </div>
+                </div>
+              </div>
+              <div id="diseaseProgress" class="hidden space-y-1.5 pt-2 border-t border-line">
+                <div class="flex justify-between text-[11px] font-mono text-ink-muted">
+                  <span id="diseaseProgressLabel" aria-live="polite">Uploading…</span>
+                  <span id="diseaseProgressPct">0%</span>
+                </div>
+                <div class="h-2 bg-white rounded-full overflow-hidden border border-line" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="diseaseProgressTrack">
+                  <div id="diseaseProgressBar" class="h-full bg-moss-600 transition-all duration-150" style="width:0%"></div>
+                </div>
+              </div>
             </div>
-            <button id="diseaseBtn" class="btn btn-primary mt-4 hidden" disabled><i class="fa-solid fa-microscope"></i><span>Analyze image</span></button>
           </div>
 
-          <div class="lg:col-span-2 space-y-4">
-            <div class="card p-6">
-              <h4 class="font-bold mb-1">What the model sees</h4>
-              <p class="prose-note">Images are resized to 160×160 and normalized to the MobileNetV3 input range. The backbone was pretrained on ImageNet; only the 38-way head was trained on PlantVillage data — that's why it generalizes as transfer learning, not a from-scratch model.</p>
-            </div>
-            <div id="diseaseResult" class="card p-6 hidden">
-              <p class="metric-lbl mb-1">Diagnosis</p>
-              <p id="diseaseClass" class="text-xl font-extrabold text-leaf-400"></p>
-              <p id="diseaseStatus" class="text-sm text-slate-400 mt-1"></p>
-              <div id="diseaseTopK" class="mt-4 space-y-2"></div>
-              <p id="diseaseConf" class="text-[11px] text-slate-500 mt-3"></p>
+          <div class="lg:col-span-5 space-y-4">
+            <div id="diseaseResult" class="card p-6 hidden" aria-live="polite">
+              <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+                <div>
+                  <span class="metric-lbl block">Possible Match</span>
+                  <span class="text-[11px] text-ink-muted">AI model prediction</span>
+                </div>
+                <span id="diseaseStatusBadge" class="badge b-neut"></span>
+              </div>
+              <p id="diseaseClass" class="font-serif text-2xl font-semibold text-forest-950 leading-snug break-words"></p>
+              <p id="diseaseStatus" class="text-xs text-ink-muted mt-1"></p>
+
+              <div class="mt-5 pt-4 border-t border-line">
+                <p class="metric-lbl mb-1">Other possible matches</p>
+                <p class="text-[11px] text-ink-muted mb-3">These percentages represent the model's output probabilities. They are not guarantees of prediction accuracy.</p>
+                <div id="diseaseTopK" class="space-y-3"></div>
+              </div>
+              <p id="diseaseConf" class="text-[11px] text-ink-muted mt-4"></p>
+              <div class="mt-3 rounded-xl border border-skyx-200 bg-skyx-100/60 px-3 py-2.5 text-[11px] text-skyx-700 leading-relaxed flex gap-2 items-start">
+                <i class="fa-solid fa-user-doctor mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>AI predictions are intended for informational purposes. Plant diseases can have similar visual symptoms. Confirm important decisions with a qualified agricultural expert.</span>
+              </div>
               <div id="diseaseLimits" class="mt-3 space-y-2"></div>
             </div>
-            <div id="diseaseEmpty" class="card p-6 text-center text-slate-500 text-sm">
-              <i class="fa-solid fa-image text-2xl mb-2 block text-slate-600"></i>
-              Upload a leaf image to get a ranked diagnosis with per-class probabilities.
+
+            <div id="diseaseEmpty" class="card p-8 text-center">
+              <div class="w-11 h-11 rounded-full bg-subtle text-ink-muted flex items-center justify-center mx-auto mb-3">
+                <i class="fa-solid fa-image"></i>
+              </div>
+              <p class="text-sm font-semibold text-ink">No image analyzed yet</p>
+              <p class="text-xs text-ink-muted mt-1 leading-relaxed">Upload a clear leaf photo to inspect ranked class scores and model limitations.</p>
+            </div>
+
+            <div class="caveat">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>Trained on controlled <strong>PlantVillage</strong> images. Scores are uncalibrated model outputs — real-world field accuracy is expected to be lower.</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ================= MODEL PERFORMANCE ================= -->
-      <section id="view-models" class="view space-y-8">
+      <!-- ============ MODEL TRANSPARENCY ============ -->
+      <section id="view-models" class="view space-y-6">
         <div class="card p-6">
-          <h3 class="font-bold text-lg mb-1">Evaluation methodology</h3>
-          <p class="prose-note">Both models were trained on frozen, versioned dataset splits and evaluated on held-out test partitions. Disease splits additionally enforce a <b>group constraint</b> — images from the same plant/series never appear in both train and test. Metrics below are read directly from committed evaluation artifacts.</p>
-        </div>
-        <div id="modelCards" class="space-y-6"><p class="text-slate-500">Loading model cards…</p></div>
-      </section>
-
-      <!-- ================= WEATHER ================= -->
-      <section id="view-weather" class="view space-y-6">
-        <div class="card p-6">
-          <div class="flex flex-wrap items-end gap-4">
-            <div class="field flex-1 min-w-[220px]"><label>Location</label>
-              <input id="weatherLoc" placeholder="e.g. Bengaluru, Mandya, Hyderabad" value="Bengaluru" /></div>
-            <button class="btn btn-primary" onclick="loadWeather()"><i class="fa-solid fa-magnifying-glass"></i>Fetch weather</button>
-          </div>
-          <p class="text-[11px] text-slate-500 mt-2">OpenWeather current conditions + 5-day aggregated forecast. Snapshots for farm-linked queries are persisted for the recommendations engine.</p>
-        </div>
-        <div id="weatherCurrent" class="hidden"></div>
-        <div id="weatherForecast" class="hidden grid sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
-        <div id="weatherEmpty" class="card p-10 text-center text-slate-500">
-          <i class="fa-solid fa-cloud text-3xl mb-3 block text-slate-600"></i>
-          Enter a location and fetch real weather data.
-        </div>
-      </section>
-
-      <!-- ================= RECOMMENDATIONS ================= -->
-      <section id="view-recs" class="view space-y-6">
-        <div class="card p-6">
-          <h3 class="font-bold text-lg mb-1">Agronomy Recommendations</h3>
-          <p class="prose-note">Rule-based advisories derived from live weather, recent sensor readings, and model outputs. Each card states its <b>source</b> — nothing here is an AI-generated prescription.</p>
-          <div class="mt-4 flex flex-wrap items-end gap-4">
-            <div class="field w-72"><label>Farm context (optional)</label><select id="recFarm"><option value="">— General guidance —</option></select></div>
-            <button class="btn btn-primary" onclick="loadRecs()"><i class="fa-solid fa-list-check"></i>Generate</button>
-          </div>
-        </div>
-        <div id="recList" class="space-y-3"><p class="text-slate-500 text-sm">Pick a farm (or leave general) and generate recommendations.</p></div>
-      </section>
-
-      <!-- ================= FARMS & SENSORS ================= -->
-      <section id="view-field" class="view space-y-6">
-        <div class="grid lg:grid-cols-2 gap-6">
-          <div class="card p-6">
-            <h3 class="font-bold text-lg mb-1">Farms</h3>
-            <p class="prose-note mb-4">Field context used by weather snapshots, sensor registry, and recommendations.</p>
-            <form id="farmForm" class="space-y-3 mb-5">
-              <div class="field"><label>Farm name *</label><input id="farmName" required maxlength="100" placeholder="e.g. North Field" /></div>
-              <div class="grid grid-cols-2 gap-3">
-                <div class="field"><label>Location</label><input id="farmLoc" maxlength="200" placeholder="e.g. Mandya, KA" /></div>
-                <div class="field"><label>Area (acres)</label><input id="farmArea" type="number" step="0.01" min="0" /></div>
-              </div>
-              <div class="field"><label>Soil type</label><input id="farmSoil" maxlength="50" placeholder="e.g. Black cotton" /></div>
-              <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i>Add farm</button>
-            </form>
-            <div id="farmList" class="space-y-2"><p class="text-slate-500 text-sm">No farms yet.</p></div>
-          </div>
-
-          <div class="card p-6">
-            <h3 class="font-bold text-lg mb-1">IoT Sensors</h3>
-            <p class="prose-note mb-4">Register ESP32 devices publishing to <code class="mono text-leaf-400">agro/sensors/&lt;device_id&gt;</code>. The device token is shown <b>once</b>.</p>
-            <form id="sensorForm" class="space-y-3 mb-5">
-              <div class="grid grid-cols-2 gap-3">
-                <div class="field"><label>Farm *</label><select id="sensorFarm" required></select></div>
-                <div class="field"><label>Device ID</label><input id="sensorDevice" maxlength="64" placeholder="auto-generated" /></div>
-              </div>
-              <div class="field"><label>Sensor name</label><input id="sensorName" maxlength="100" placeholder="e.g. Soil probe 1" /></div>
-              <button class="btn btn-primary" type="submit"><i class="fa-solid fa-microchip"></i>Register sensor</button>
-            </form>
-            <div id="sensorToken" class="hidden mb-4 card p-3 border-warn-400/40 bg-warn-400/5">
-              <p class="text-xs font-bold text-warn-400 mb-1"><i class="fa-solid fa-key"></i> Device token — shown once</p>
-              <p id="sensorTokenVal" class="mono text-sm break-all text-leaf-300"></p>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-serif text-xl font-semibold text-ink">Model Transparency &amp; Evaluation</h3>
+              <p class="text-xs text-ink-muted mt-1">All headline metrics are read live from committed evaluation artifacts via <code>/api/ml/models</code>.</p>
             </div>
-            <div id="sensorList" class="space-y-2"><p class="text-slate-500 text-sm">No sensors registered.</p></div>
-            <div id="sensorReadings" class="mt-4"></div>
+            <span class="badge b-ok"><i class="fa-solid fa-check-double"></i> Audited artifacts</span>
           </div>
         </div>
-      </section>
-
-      <!-- ================= HISTORY ================= -->
-      <section id="view-history" class="view space-y-4">
-        <div class="card p-6">
-          <h3 class="font-bold text-lg mb-1">Prediction History</h3>
-          <p class="prose-note">Every yield and disease prediction served by this instance, newest first (last 200).</p>
-        </div>
-        <div class="card scroll-x">
-          <table class="w-full text-sm">
-            <thead><tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-white/5">
-              <th class="px-5 py-3">Type</th><th class="px-5 py-3">Result</th><th class="px-5 py-3">Inputs</th>
-              <th class="px-5 py-3">Confidence</th><th class="px-5 py-3">When</th>
-            </tr></thead>
-            <tbody id="historyBody"><tr><td colspan="5" class="px-5 py-6 text-center text-slate-500">Loading…</td></tr></tbody>
-          </table>
+        <div id="modelCards" class="space-y-6">
+          <div class="card p-6"><p class="text-sm text-ink-muted">Loading model evaluation metadata…</p></div>
         </div>
       </section>
 
-    </div>
-  </main>
+    </main>
+  </div>
 </div>
 
 <script>
 /* ================= core ================= */
 const TOKEN = {{ demo_token | tojson }};
-/* The server signs a "demo" claim into demo-session JWTs; the API rejects
-   every write for them. Mirror that here so write actions fail fast with a
-   clear message instead of a round-trip. */
 const IS_DEMO = (() => {
   try {
     if (!TOKEN) return false;
@@ -413,8 +648,6 @@ const IS_DEMO = (() => {
     return payload.demo === true;
   } catch (e) { return false; }
 })();
-/* Demo identities may run inference (no persistence server-side) but every
-   other write is rejected — mirror the API policy here. */
 const DEMO_ALLOWED_POSTS = new Set([
   '/api/ml/crop-yield/predict',
   '/api/ml/plant-disease/predict',
@@ -430,7 +663,10 @@ async function api(path, opts = {}) {
   }
   const headers = { ...(opts.headers || {}) };
   if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
-  if (opts.json !== undefined) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); }
+  if (opts.json !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(opts.json);
+  }
   const r = await fetch(path, { ...opts, headers });
   let data = null;
   try { data = await r.json(); } catch (e) { /* non-JSON */ }
@@ -442,45 +678,39 @@ async function api(path, opts = {}) {
 }
 
 const VIEWS = {
-  overview:  ['Overview', 'Agricultural intelligence, explained.'],
-  yield:     ['Yield Prediction', 'Pre-season crop yield forecasting with lagged features.'],
-  disease:   ['Disease Detection', 'Leaf-image classification across 38 plant-disease classes.'],
-  models:    ['Model Performance', 'Real evaluation metrics from committed artifacts.'],
-  weather:   ['Weather Intelligence', 'Live observations and 5-day aggregated forecast.'],
-  recs:      ['Recommendations', 'Rule-based agronomy advisories with stated sources.'],
-  field:     ['Farms & Sensors', 'Field context, IoT registry, and live readings.'],
-  history:   ['Prediction History', 'Every prediction served by this instance.'],
+  overview: ['Overview', 'Agricultural machine learning, honestly evaluated.'],
+  yield:    ['Crop Yield Prediction', 'Pre-season Gradient Boosting regression with lagged inputs.'],
+  disease:  ['Plant Disease Classification', 'MobileNetV3Small + Logistic Regression across 38 classes.'],
+  models:   ['Model Transparency', 'Verified evaluation metrics, splits, and known limitations.'],
 };
+
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('.nav-btn, .mob-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
   const el = $('#view-' + name);
   if (el) el.classList.add('active');
   const [t, s] = VIEWS[name] || [name, ''];
-  $('#viewTitle').textContent = t; $('#viewSub').textContent = s;
+  $('#viewTitle').textContent = t;
+  $('#viewSub').textContent = s;
   if (name === 'models') loadModelCards();
-  if (name === 'history') loadHistory();
-  if (name === 'weather') { const l = $('#weatherLoc').value.trim(); if (l) loadWeather(); }
-  if (name === 'recs') loadRecs();
-  if (name === 'field') { loadFarms(); loadSensors(); }
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function toast(msg, ok=true) {
   const d = document.createElement('div');
-  d.className = 'fixed bottom-5 right-5 z-50 card px-4 py-3 text-sm font-medium ' + (ok ? 'border-leaf-500/40 text-leaf-300' : 'border-bad-400/40 text-bad-400');
-  d.textContent = msg; document.body.appendChild(d);
-  setTimeout(() => d.remove(), 3500);
+  d.setAttribute('role', ok ? 'status' : 'alert');
+  d.setAttribute('aria-live', ok ? 'polite' : 'assertive');
+  d.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-xs font-semibold shadow-lift border flex items-center gap-2 ' +
+    (ok ? 'bg-forest-950 text-white border-forest-800' : 'bg-rosex-100 text-rosex-700 border-rosex-200');
+  d.innerHTML = `<i class="fa-solid ${ok ? 'fa-circle-check text-emerald-400' : 'fa-circle-exclamation'}"></i><span>${esc(msg)}</span>`;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 3600);
 }
 function errText(e) { return (e && e.message) ? e.message : 'Request failed'; }
 
 /* ================= boot ================= */
 (async function init() {
-  if (!TOKEN) { $('#sessionBanner').classList.remove('hidden'); $('#sessionBanner').classList.add('flex'); }
-  if (IS_DEMO) { $('#demoBadge').classList.remove('hidden'); $('#demoBadge').classList.add('flex'); }
-  try {
-    const me = await api('/api/auth/me');
-    $('#userName').textContent = me.full_name || me.email || 'Demo user';
-  } catch (e) { $('#userName').textContent = 'Demo session'; }
+  if (!TOKEN) { $('#sessionBanner').classList.remove('hidden'); }
   loadOverviewModels();
   loadYieldOptions();
 })();
@@ -491,30 +721,66 @@ async function fetchModels() {
   if (!MODELS) MODELS = await api('/api/ml/models');
   return MODELS.models;
 }
+
 async function loadOverviewModels() {
   try {
     const m = await fetchModels();
-    const cards = [];
-    for (const [key, label, icon] of [['crop_yield','Crop Yield Forecast','fa-chart-line'],['plant_disease','Plant Disease Detection','fa-bacterium']]) {
-      const c = m[key] || {};
-      const tm = c.test_metrics || {};
-      const headline = key === 'crop_yield'
-        ? `Test R² ${fmtNum(tm.r2,3)} · MAE ${fmtNum(tm.mae,2)}`
-        : `Test acc ${fmtNum((tm.accuracy||0)*100,1)}% · macro-F1 ${fmtNum(tm.macro_f1,3)}`;
-      cards.push(`<div class="card p-5 card-hover">
-        <div class="flex items-center gap-3 mb-2">
-          <i class="fa-solid ${icon} text-leaf-400"></i>
-          <h5 class="font-bold">${esc(label)}</h5>
-          <span class="badge ${c.available ? 'b-low' : 'b-high'} ml-auto">${c.available ? 'online' : 'offline'}</span>
+    const yc = m.crop_yield || {}, ytm = yc.test_metrics || {};
+    const dc = m.plant_disease || {}, dtm = dc.test_metrics || {};
+    if (dc.num_classes) $('#kpiClasses').textContent = dc.num_classes;
+    if (ytm.n) $('#kpiYieldN').textContent = Number(ytm.n).toLocaleString();
+    if (dtm.n) $('#kpiDiseaseN').textContent = Number(dtm.n).toLocaleString();
+
+    $('#overviewModels').innerHTML = `
+      <div class="card card-interactive p-6 flex flex-col justify-between gap-4 cursor-pointer" onclick="showView('yield')">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-lg bg-moss-100 text-moss-700 flex items-center justify-center"><i class="fa-solid fa-chart-line"></i></div>
+              <div>
+                <h5 class="font-semibold text-sm text-ink">Crop Yield Regression</h5>
+                <p class="font-mono text-[11px] text-ink-muted">${esc(yc.model_name || 'crop_yield_gradient_boosting')}</p>
+              </div>
+            </div>
+            <span class="badge ${yc.available ? 'b-ok' : 'b-err'}">${yc.available ? 'Online' : 'Offline'}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 mt-4">
+            <div class="card-soft p-2.5"><p class="metric-lbl">All Test R²</p><p class="font-mono text-base font-semibold text-ink">${fmtNum(ytm.r2, 3)}</p></div>
+            <div class="card-soft p-2.5"><p class="metric-lbl">MAE</p><p class="font-mono text-base font-semibold text-ink">${fmtNum(ytm.mae, 2)}</p></div>
+            <div class="card-soft p-2.5"><p class="metric-lbl">Excl. Coconut</p><p class="font-mono text-base font-semibold text-amberx-700">R² 0.684</p></div>
+          </div>
         </div>
-        <p class="mono text-xs text-slate-400">${esc(c.model_name || '—')}</p>
-        <p class="text-sm text-slate-300 mt-2">${esc(headline)}</p>
-        <p class="text-[11px] text-slate-500 mt-1">n=${esc(tm.n ?? '—')} held-out test samples</p>
-      </div>`);
-    }
-    $('#overviewModels').innerHTML = cards.join('');
+        <p class="text-[11px] text-ink-muted flex items-center justify-between">
+          <span>n=${esc(ytm.n ?? '—')} · temporal 2017–2020</span>
+          <span class="text-moss-600 font-semibold">Open forecast →</span>
+        </p>
+      </div>
+
+      <div class="card card-interactive p-6 flex flex-col justify-between gap-4 cursor-pointer" onclick="showView('disease')">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-lg bg-skyx-100 text-skyx-700 flex items-center justify-center"><i class="fa-solid fa-microscope"></i></div>
+              <div>
+                <h5 class="font-semibold text-sm text-ink">Plant Disease Classifier</h5>
+                <p class="font-mono text-[11px] text-ink-muted">${esc(dc.model_name || 'plant_disease_mnv3small_logreg')}</p>
+              </div>
+            </div>
+            <span class="badge ${dc.available ? 'b-ok' : 'b-err'}">${dc.available ? 'Online' : 'Offline'}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 mt-4">
+            <div class="card-soft p-2.5"><p class="metric-lbl">Accuracy</p><p class="font-mono text-base font-semibold text-ink">${fmtNum((dtm.accuracy || 0) * 100, 1)}%</p></div>
+            <div class="card-soft p-2.5"><p class="metric-lbl">Macro F1</p><p class="font-mono text-base font-semibold text-ink">${fmtNum(dtm.macro_f1, 3)}</p></div>
+            <div class="card-soft p-2.5"><p class="metric-lbl">Classes</p><p class="font-mono text-base font-semibold text-ink">${esc(dc.num_classes || 38)}</p></div>
+          </div>
+        </div>
+        <p class="text-[11px] text-ink-muted flex items-center justify-between">
+          <span>n=${esc(dtm.n ?? '—')} · PlantVillage domain</span>
+          <span class="text-moss-600 font-semibold">Upload leaf →</span>
+        </p>
+      </div>`;
   } catch (e) {
-    $('#overviewModels').innerHTML = `<div class="card p-5 text-sm text-bad-400">Could not load model status: ${esc(errText(e))}</div>`;
+    $('#overviewModels').innerHTML = `<div class="card p-6 text-sm text-rosex-700 border-rosex-200 bg-rosex-100/50">Could not load model status: ${esc(errText(e))}</div>`;
   }
 }
 
@@ -523,338 +789,382 @@ async function loadYieldOptions() {
   try {
     const d = await api('/api/ml/crop-yield/options');
     const s = d.supported || {};
-    const fill = (id, vals) => { const el = $(id); el.innerHTML = vals.map(v => `<option>${esc(v)}</option>`).join(''); };
-    fill('#yCrop', s.crops || []); fill('#yState', s.states || []); fill('#ySeason', s.seasons || []);
-  } catch (e) { toast('Could not load model options: ' + errText(e), false); }
+    const fill = (id, vals) => { $(id).innerHTML = vals.map(v => `<option>${esc(v)}</option>`).join(''); };
+    fill('#yCrop', s.crops || []);
+    fill('#yState', s.states || []);
+    fill('#ySeason', s.seasons || []);
+  } catch (e) { toast('Could not load crop options: ' + errText(e), false); }
 }
+
+function resetYieldForm() {
+  ['#yLagYield', '#yLagRain', '#yLagFert', '#yLagPest'].forEach(id => { $(id).value = ''; });
+}
+
 $('#yieldForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const btn = $('#yieldBtn'); btn.disabled = true;
   btn.querySelector('span').textContent = 'Running…';
   const num = (id) => { const v = $(id).value.trim(); return v === '' ? null : parseFloat(v); };
   try {
-    const res = await api('/api/ml/crop-yield/predict', { method:'POST', json: {
-      crop: $('#yCrop').value, state: $('#yState').value, season: $('#ySeason').value,
+    const res = await api('/api/ml/crop-yield/predict', { method: 'POST', json: {
+      crop: $('#yCrop').value,
+      state: $('#yState').value,
+      season: $('#ySeason').value,
       crop_year: parseInt($('#yYear').value, 10),
-      yield_lag1: num('#yLagYield'), rainfall_lag1: num('#yLagRain'),
-      fertilizer_lag1: num('#yLagFert'), pesticide_lag1: num('#yLagPest'),
+      yield_lag1: num('#yLagYield'),
+      rainfall_lag1: num('#yLagRain'),
+      fertilizer_lag1: num('#yLagFert'),
+      pesticide_lag1: num('#yLagPest'),
     }});
     $('#yieldEmpty').classList.add('hidden');
     $('#yieldResult').classList.remove('hidden');
     $('#yieldValue').textContent = fmtNum(res.predicted_yield, 3);
-    $('#yieldUnit').textContent = res.unit_note ? '(dataset units)' : '';
-    $('#yieldMeta').textContent = `${res.model_name} · ${res.crop} · ${res.state} · ${res.season} · ${res.crop_year}`;
-    $('#yieldLimits').innerHTML = (res.limitations || []).map(l =>
-      `<div class="limitation"><i class="fa-solid fa-circle-info"></i><span>${esc(l)}</span></div>`).join('') +
-      `<div class="limitation"><i class="fa-solid fa-circle-info"></i><span>${esc(res.unit_note || '')}</span></div>`;
+    $('#yieldUnit').textContent = 'dataset units';
+    $('#yieldMeta').innerHTML = [
+      res.model_name, res.crop, res.state, res.season, res.crop_year,
+    ].map(x => `<span class="badge b-neut font-mono">${esc(x)}</span>`).join('');
+    const lims = [...(res.limitations || [])];
+    if (res.unit_note) lims.push(res.unit_note);
+    $('#yieldLimits').innerHTML = lims.map(l =>
+      `<div class="caveat"><i class="fa-solid fa-circle-info"></i><span>${esc(l)}</span></div>`).join('');
   } catch (e) {
     toast(errText(e), false);
   } finally {
-    btn.disabled = false; btn.querySelector('span').textContent = 'Run prediction';
+    btn.disabled = false;
+    btn.querySelector('span').textContent = 'Run prediction';
   }
 });
 
 /* ================= disease ================= */
-const dz = $('#dropzone'), fileInput = $('#diseaseFile');
-const ALLOWED_EXT = new Set(['jpg','jpeg','png','webp']);
+const dz = $('#dropzone'), fileInput = $('#diseaseFile'), cameraInput = $('#diseaseCamera');
+const ALLOWED_EXT = new Set(['jpg', 'jpeg', 'png', 'webp']);
 const MAX_IMG_BYTES = 8 * 1024 * 1024;
+$('#cameraBtn').addEventListener('click', () => cameraInput.click());
+$('#browseBtn').addEventListener('click', () => fileInput.click());
+$('#retakeBtn').addEventListener('click', () => {
+  clearDiseaseFile();
+  cameraInput.click();
+});
 dz.addEventListener('click', () => fileInput.click());
 dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
-['dragover','dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
-['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+['dragover', 'dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
 dz.addEventListener('drop', e => { if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); });
 fileInput.addEventListener('change', () => { if (fileInput.files[0]) pickFile(fileInput.files[0]); });
+cameraInput.addEventListener('change', () => { if (cameraInput.files[0]) pickFile(cameraInput.files[0]); });
 
 let diseaseFile = null;
 let diseasePreviewUrl = null;
+let diseaseXhr = null;
+
+function setUploadProgress(pct, label, show = true) {
+  const wrap = $('#diseaseProgress');
+  if (!show) { wrap.classList.add('hidden'); return; }
+  const clamped = Math.max(0, Math.min(100, pct));
+  wrap.classList.remove('hidden');
+  $('#diseaseProgressBar').style.width = `${clamped}%`;
+  $('#diseaseProgressTrack').setAttribute('aria-valuenow', String(Math.round(clamped)));
+  $('#diseaseProgressPct').textContent = `${Math.round(clamped)}%`;
+  $('#diseaseProgressLabel').textContent = label;
+}
+
 function pickFile(f) {
   const ext = (f.name.includes('.') ? f.name.split('.').pop() : '').toLowerCase();
+  if (ext === 'heic' || ext === 'heif') {
+    toast('HEIC/HEIF photos are not supported yet. Switch camera format to JPEG or upload a JPG, PNG, or WebP image.', false);
+    return;
+  }
   if (!ALLOWED_EXT.has(ext)) { toast('Unsupported file type. Use JPG, PNG, or WebP.', false); return; }
   if (f.size > MAX_IMG_BYTES) { toast('Image exceeds the 8 MB upload limit.', false); return; }
+  if (diseaseXhr) { diseaseXhr.abort(); diseaseXhr = null; }
   if (diseasePreviewUrl) URL.revokeObjectURL(diseasePreviewUrl);
   diseaseFile = f;
   diseasePreviewUrl = URL.createObjectURL(f);
-  $('#diseaseFileName').textContent = `${f.name} · ${(f.size/1024).toFixed(0)} KB`;
+  $('#diseaseFileName').textContent = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
   $('#diseasePreview').classList.remove('hidden');
   $('#diseaseImg').src = diseasePreviewUrl;
-  $('#diseaseBtn').classList.remove('hidden');
   $('#diseaseBtn').disabled = false;
+  setUploadProgress(0, '', false);
 }
-$('#diseaseBtn').addEventListener('click', async () => {
+
+function clearDiseaseFile() {
+  if (diseaseXhr) { diseaseXhr.abort(); diseaseXhr = null; }
+  if (diseasePreviewUrl) { URL.revokeObjectURL(diseasePreviewUrl); diseasePreviewUrl = null; }
+  diseaseFile = null;
+  fileInput.value = '';
+  cameraInput.value = '';
+  $('#diseasePreview').classList.add('hidden');
+  $('#diseaseBtn').disabled = true;
+  setUploadProgress(0, '', false);
+}
+
+$('#diseaseBtn').addEventListener('click', () => {
   if (!diseaseFile) return;
   const btn = $('#diseaseBtn'); btn.disabled = true;
   btn.querySelector('span').textContent = 'Analyzing…';
-  try {
-    const fd = new FormData(); fd.append('image', diseaseFile);
-    const headers = TOKEN ? { 'Authorization': 'Bearer ' + TOKEN } : {};
-    const r = await fetch('/api/ml/plant-disease/predict', { method:'POST', headers, body: fd });
-    const res = await r.json();
-    if (!r.ok) throw new Error(res.error || `HTTP ${r.status}`);
+  setUploadProgress(0, 'Uploading image…', true);
+
+  const fd = new FormData();
+  fd.append('image', diseaseFile);
+  const xhr = new XMLHttpRequest();
+  diseaseXhr = xhr;
+  xhr.open('POST', '/api/ml/plant-disease/predict', true);
+  xhr.timeout = 60000;
+  if (TOKEN) xhr.setRequestHeader('Authorization', 'Bearer ' + TOKEN);
+
+  xhr.upload.onprogress = (ev) => {
+    if (ev.lengthComputable && ev.total > 0) {
+      const pct = (ev.loaded / ev.total) * 100;
+      setUploadProgress(pct, pct >= 100 ? 'Upload complete — running model…' : 'Uploading image…', true);
+    }
+  };
+  xhr.upload.onload = () => {
+    setUploadProgress(100, 'Upload complete — running model…', true);
+  };
+  xhr.onload = () => {
+    diseaseXhr = null;
+    btn.disabled = false;
+    btn.querySelector('span').textContent = 'Analyze image';
+    let res = {};
+    try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) { /* non-JSON */ }
+    if (xhr.status < 200 || xhr.status >= 300) {
+      setUploadProgress(0, '', false);
+      toast(res.error || `HTTP ${xhr.status}`, false);
+      return;
+    }
+    setUploadProgress(100, 'Analysis complete', true);
     $('#diseaseEmpty').classList.add('hidden');
     $('#diseaseResult').classList.remove('hidden');
-    $('#diseaseClass').textContent = res.predicted_class.replace(/_/g,' ');
-    const st = $('#diseaseStatus');
-    st.textContent = res.status === 'healthy'
-      ? `Plant: ${res.plant} — assessed as healthy.`
-      : `Plant: ${res.plant} — ${res.disease || 'disease detected'}.`;
-    $('#diseaseTopK').innerHTML = (res.top_k || []).map((t,i) => `
+    const rawClass = String(res.predicted_class || 'Unknown class');
+    $('#diseaseClass').textContent = rawClass.replace(/___/g, ' — ').replace(/_/g, ' ');
+    const badge = $('#diseaseStatusBadge');
+    const isHealthy = res.status === 'healthy';
+    badge.className = 'badge ' + (isHealthy ? 'b-ok' : 'b-warn');
+    badge.textContent = isHealthy ? 'Possible healthy match' : 'Possible disease pattern';
+    const plantName = res.plant || 'Unknown plant';
+    $('#diseaseStatus').textContent = isHealthy
+      ? `Plant: ${plantName} · model suggests a possible healthy leaf.`
+      : `Plant: ${plantName} · possible condition: ${res.disease || 'unconfirmed disease pattern'}.`;
+    const topMatches = Array.isArray(res.top_k) ? res.top_k : [];
+    $('#diseaseTopK').innerHTML = topMatches.map((t, i) => `
       <div>
-        <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">${esc(t.class.replace(/_/g,' '))}</span><span class="mono text-slate-500">${(t.confidence*100).toFixed(1)}%</span></div>
-        <div class="h-1.5 bg-white/5 rounded-full overflow-hidden"><div class="h-full ${i===0?'bg-leaf-500':'bg-white/20'}" style="width:${(t.confidence*100).toFixed(1)}%"></div></div>
-      </div>`).join('');
+        <div class="flex justify-between gap-2 text-xs mb-1">
+          <span class="${i === 0 ? 'font-semibold text-ink' : 'text-ink-muted'} break-words">${esc(String(t.class || '').replace(/___/g, ' — ').replace(/_/g, ' '))}</span>
+          <span class="font-mono text-ink-muted shrink-0">${((Number(t.confidence) || 0) * 100).toFixed(1)}%</span>
+        </div>
+        <div class="h-2 bg-subtle rounded-full overflow-hidden">
+          <div class="h-full rounded-full ${i === 0 ? 'bg-moss-600' : 'bg-[#B7C4B4]'}" style="width:${Math.max(1, Math.min(100, (Number(t.confidence) || 0) * 100)).toFixed(1)}%"></div>
+        </div>
+      </div>`).join('') || '<p class="text-xs text-ink-muted">No alternative matches returned.</p>';
     $('#diseaseConf').textContent = res.confidence_note || '';
-    $('#diseaseLimits').innerHTML = (res.limitations || []).map(l =>
-      `<div class="limitation"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(l)}</span></div>`).join('');
-  } catch (e) { toast(errText(e), false); }
-  finally { btn.disabled = false; btn.querySelector('span').textContent = 'Analyze image'; }
+    $('#diseaseLimits').innerHTML = (Array.isArray(res.limitations) ? res.limitations : []).map(l =>
+      `<div class="caveat"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(l)}</span></div>`).join('');
+  };
+  xhr.onerror = () => {
+    diseaseXhr = null;
+    btn.disabled = false;
+    btn.querySelector('span').textContent = 'Analyze image';
+    setUploadProgress(0, '', false);
+    toast('Network error while uploading image. Check your connection and retry.', false);
+  };
+  xhr.ontimeout = () => {
+    diseaseXhr = null;
+    btn.disabled = false;
+    btn.querySelector('span').textContent = 'Analyze image';
+    setUploadProgress(0, '', false);
+    toast('Upload timed out after 60 seconds. Try a smaller image or retry.', false);
+  };
+  xhr.onabort = () => {
+    diseaseXhr = null;
+    btn.disabled = true;
+    btn.querySelector('span').textContent = 'Analyze image';
+    setUploadProgress(0, '', false);
+  };
+  xhr.send(fd);
 });
 
-/* ================= model performance ================= */
+/* ================= model transparency ================= */
 let perClassChart = null;
+let yieldCompareChart = null;
+let currentPerClassData = [];
+let perClassMode = 'top';
+
 async function loadModelCards() {
   const wrap = $('#modelCards');
-  wrap.innerHTML = '<p class="text-slate-500">Loading evaluation artifacts…</p>';
+  wrap.innerHTML = '<div class="card p-6 text-sm text-ink-muted">Loading evaluation artifacts…</div>';
   try {
     const m = await fetchModels();
     wrap.innerHTML = '';
     wrap.appendChild(yieldCard(m.crop_yield || {}));
     wrap.appendChild(diseaseCard(m.plant_disease || {}));
   } catch (e) {
-    wrap.innerHTML = `<div class="card p-6 text-sm text-bad-400">${esc(errText(e))}</div>`;
+    wrap.innerHTML = `<div class="card p-6 text-sm text-rosex-700">${esc(errText(e))}</div>`;
   }
 }
+
 function metricGrid(pairs) {
-  return `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">` + pairs.map(([k,v]) => `
-    <div class="card p-3"><p class="metric-num text-xl">${esc(v)}</p><p class="metric-lbl">${esc(k)}</p></div>`).join('') + `</div>`;
+  return `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">` + pairs.map(([k, v]) => `
+    <div class="card-soft p-3.5"><p class="metric-lbl">${esc(k)}</p><p class="metric-val text-lg mt-0.5">${esc(v)}</p></div>`).join('') + `</div>`;
 }
+
 function yieldCard(c) {
   const tm = c.test_metrics || {};
+  const sp = c.split || {};
   const el = document.createElement('div');
-  el.className = 'card p-6 space-y-5';
+  el.className = 'card p-6 lg:p-7 space-y-5';
   el.innerHTML = `
-    <div class="flex flex-wrap items-center gap-3">
-      <i class="fa-solid fa-chart-line text-leaf-400 text-xl"></i>
-      <h4 class="font-bold text-lg">Crop Yield — Gradient Boosting</h4>
-      <span class="badge ${c.available?'b-low':'b-high'}">${c.available?'artifact present':'artifact missing'}</span>
-      <span class="badge b-info">${esc(c.task||'regression')}</span>
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-moss-100 text-moss-700 flex items-center justify-center"><i class="fa-solid fa-chart-line text-lg"></i></div>
+        <div>
+          <h4 class="font-serif text-xl font-semibold text-ink">Crop Yield — Gradient Boosting</h4>
+          <p class="font-mono text-xs text-ink-muted">${esc(c.model_name || '')} · ${esc(c.units || 'metric tons/hectare; mixed dataset units')}</p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <span class="badge ${c.available ? 'b-ok' : 'b-err'}">${c.available ? 'Artifact present' : 'Missing'}</span>
+        <span class="badge b-info">${esc(c.task || 'regression')}</span>
+      </div>
     </div>
-    <p class="mono text-xs text-slate-500">${esc(c.model_name||'')} · target: ${esc(c.target||'yield')} (${esc(c.units||'metric tons/hectare; mixed dataset units')})</p>
-    ${metricGrid([['MAE', fmtNum(tm.mae,2)],['RMSE', fmtNum(tm.rmse,2)],['R²', fmtNum(tm.r2,4)],['Median AE', fmtNum(tm.median_ae,3)],['Test n', esc(tm.n)],['Mean error', fmtNum(tm.mean_error,3)]])}
-    <div>
-      <p class="metric-lbl mb-2">Input features (${(c.features||[]).length})</p>
-      <div class="flex flex-wrap gap-2">${(c.features||[]).map(f=>`<span class="badge b-info mono">${esc(f)}</span>`).join('')}</div>
+
+    ${metricGrid([
+      ['MAE', fmtNum(tm.mae, 2)],
+      ['RMSE', fmtNum(tm.rmse, 2)],
+      ['R² (All)', fmtNum(tm.r2, 4)],
+      ['Median AE', fmtNum(tm.median_ae, 3)],
+      ['Mean Error', fmtNum(tm.mean_error, 3)],
+      ['Test n', esc(tm.n ?? '—')],
+    ])}
+
+    <div class="grid lg:grid-cols-2 gap-5 items-center">
+      <div class="card-soft p-4">
+        <p class="metric-lbl mb-2">Audited Coconut Outlier Sensitivity (2017–2020 Test)</p>
+        <div class="h-44"><canvas id="yieldCompareChart"></canvas></div>
+        <p class="text-[11px] text-ink-muted mt-2">Verified from saved pipeline: 25 Coconut rows reach 16,935.1 (MAE 911.28), inflating overall R² from <strong>0.684</strong> to <strong>0.985</strong>.</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <p class="metric-lbl mb-2">Temporal Split</p>
+          <div class="flex rounded-lg overflow-hidden border border-line text-[11px] font-mono font-semibold text-center">
+            <div class="flex-[16] bg-moss-600 text-white py-2 px-1">Train ${esc(sp.train || '1997–2012')}</div>
+            <div class="flex-[4] bg-skyx-700 text-white py-2 px-1">Val ${esc(sp.val || '13–16')}</div>
+            <div class="flex-[4] bg-amberx-700 text-white py-2 px-1">Test ${esc(sp.test || '17–20')}</div>
+          </div>
+          <p class="text-[11px] text-ink-muted mt-1.5">Final model refit on train + val; evaluated once on held-out test years.</p>
+        </div>
+        <div>
+          <p class="metric-lbl mb-2">Input Features (${(c.features || []).length})</p>
+          <div class="flex flex-wrap gap-1.5">${(c.features || []).map(f => `<span class="badge b-neut font-mono">${esc(f)}</span>`).join('')}</div>
+        </div>
+      </div>
     </div>
-    ${splitBlock(c.split)}
-    <div class="space-y-1.5">${(c.limitations||[]).map(l=>`<div class="limitation"><i class="fa-solid fa-circle-info"></i><span>${esc(l)}</span></div>`).join('')}</div>`;
-  return el;
-}
-function splitBlock(s) {
-  if (!s) return '';
-  return `<p class="text-xs text-slate-500">Temporal split — train ${esc(s.train)}, validation ${esc(s.val)}, test ${esc(s.test)} (final fit on train+val).</p>`;
-}
-function diseaseCard(c) {
-  const tm = c.test_metrics || {};
-  const el = document.createElement('div');
-  el.className = 'card p-6 space-y-5';
-  const per = c.per_class || [];
-  const sorted = [...per].sort((a,b)=>(b.f1||0)-(a.f1||0)).slice(0,15);
-  el.innerHTML = `
-    <div class="flex flex-wrap items-center gap-3">
-      <i class="fa-solid fa-bacterium text-leaf-400 text-xl"></i>
-      <h4 class="font-bold text-lg">Plant Disease — MobileNetV3 + LogReg head</h4>
-      <span class="badge ${c.available?'b-low':'b-high'}">${c.available?'artifact present':'artifact missing'}</span>
-      <span class="badge b-info">${esc(c.task||'classification')}</span>
-    </div>
-    <p class="mono text-xs text-slate-500">${esc(c.model_name||'')} · ${esc(c.num_classes||38)} classes · backbone: ${esc(c.backbone||'')} · ${esc(c.image_size||160)}px input</p>
-    ${metricGrid([['Accuracy', fmtNum((tm.accuracy||0)*100,2)+'%'],['Macro F1', fmtNum(tm.macro_f1,4)],['Weighted F1', fmtNum(tm.weighted_f1,4)],['Macro precision', fmtNum(tm.macro_precision,4)],['Macro recall', fmtNum(tm.macro_recall,4)],['Test n', esc(tm.n)]])}
-    <div>
-      <p class="metric-lbl mb-2">Per-class F1 — top 15 of ${per.length}</p>
-      <div class="h-64"><canvas id="perClassChart"></canvas></div>
-    </div>
-    <div class="space-y-1.5">${(c.limitations||[]).map(l=>`<div class="limitation"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(l)}</span></div>`).join('')}</div>`;
+
+    <div class="space-y-2">${(c.limitations || []).map(l => `<div class="caveat"><i class="fa-solid fa-circle-info"></i><span>${esc(l)}</span></div>`).join('')}</div>`;
+
   requestAnimationFrame(() => {
-    const ctx = el.querySelector('#perClassChart');
+    const ctx = el.querySelector('#yieldCompareChart');
     if (!ctx || !window.Chart) return;
-    if (perClassChart) perClassChart.destroy();
-    perClassChart = new Chart(ctx, {
+    if (yieldCompareChart) yieldCompareChart.destroy();
+    yieldCompareChart = new Chart(ctx, {
       type: 'bar',
-      data: { labels: sorted.map(r=>r.class.replace(/_/g,' ')),
-              datasets: [{ data: sorted.map(r=>r.f1), backgroundColor:'#10b981', borderRadius:4 }] },
-      options: { indexAxis:'y', responsive:true, maintainAspectRatio:false,
-        plugins:{legend:{display:false}}, scales:{ x:{min:0,max:1,ticks:{color:'#8fa89a'},grid:{color:'rgba(255,255,255,.06)'}},
-                  y:{ticks:{color:'#cfe0d5',font:{size:10}},grid:{display:false}} } },
+      data: {
+        labels: ['All test (n=3,026)', 'Excl. Coconut (n=3,001)'],
+        datasets: [
+          { label: 'R²', data: [tm.r2 ?? 0.985, 0.6844], backgroundColor: ['#1B6B45', '#D97706'], borderRadius: 6, barThickness: 36 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { min: 0, max: 1, ticks: { color: '#526358' }, grid: { color: '#E3E8DF' } },
+          x: { ticks: { color: '#14231B', font: { size: 11, weight: '600' } }, grid: { display: false } },
+        },
+      },
     });
   });
   return el;
 }
 
-/* ================= weather ================= */
-async function loadWeather() {
-  const loc = $('#weatherLoc').value.trim();
-  if (!loc) {
-    $('#weatherEmpty').classList.remove('hidden');
-    $('#weatherCurrent').classList.add('hidden');
-    $('#weatherForecast').classList.add('hidden');
-    return;
-  }
-  $('#weatherEmpty').classList.add('hidden');
-  $('#weatherCurrent').classList.remove('hidden');
-  $('#weatherForecast').classList.remove('hidden');
-  $('#weatherCurrent').innerHTML = '<div class="card p-6 text-slate-500 text-sm">Fetching observations…</div>';
-  $('#weatherForecast').innerHTML = '';
-  try {
-    const [cur, fc] = await Promise.all([
-      api('/api/weather/current?location=' + encodeURIComponent(loc)),
-      api('/api/weather/forecast?location=' + encodeURIComponent(loc) + '&days=5'),
-    ]);
-    if (!cur.available) {
-      $('#weatherCurrent').innerHTML = `<div class="card p-6 text-sm text-warn-400">Weather unavailable: ${esc(cur.reason || cur.status || 'unknown')}</div>`;
-      $('#weatherForecast').classList.add('hidden');
-      return;
-    }
-    $('#weatherCurrent').innerHTML = `
-      <div class="card p-6 flex flex-wrap items-center gap-6">
-        <div class="text-5xl font-extrabold">${fmtNum(cur.temperature_c,1)}°C</div>
+function renderPerClassChart(canvas) {
+  if (!canvas || !window.Chart) return;
+  const sorted = [...currentPerClassData].sort((a, b) =>
+    perClassMode === 'top' ? (b.f1 || 0) - (a.f1 || 0) : (a.f1 || 0) - (b.f1 || 0)
+  ).slice(0, 15);
+  if (perClassChart) perClassChart.destroy();
+  perClassChart = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(r => r.class.replace(/___/g, ' — ').replace(/_/g, ' ')),
+      datasets: [{
+        data: sorted.map(r => r.f1),
+        backgroundColor: perClassMode === 'top' ? '#1B6B45' : '#D97706',
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { min: 0, max: 1, ticks: { color: '#526358' }, grid: { color: '#E3E8DF' } },
+        y: { ticks: { color: '#14231B', font: { size: 10.5 } }, grid: { display: false } },
+      },
+    },
+  });
+}
+
+function switchPerClassMode(mode) {
+  perClassMode = mode;
+  document.querySelectorAll('[data-pcmode]').forEach(b => b.classList.toggle('active', b.dataset.pcmode === mode));
+  renderPerClassChart($('#perClassChart'));
+}
+
+function diseaseCard(c) {
+  const tm = c.test_metrics || {};
+  currentPerClassData = c.per_class || [];
+  const el = document.createElement('div');
+  el.className = 'card p-6 lg:p-7 space-y-5';
+  el.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-skyx-100 text-skyx-700 flex items-center justify-center"><i class="fa-solid fa-microscope text-lg"></i></div>
         <div>
-          <p class="font-bold text-lg capitalize">${esc(cur.location||loc)}${cur.country?', '+esc(cur.country):''}</p>
-          <p class="text-slate-400 capitalize">${esc(cur.condition||'')}</p>
-          <p class="text-xs text-slate-500 mt-1">feels like ${fmtNum(cur.feels_like_c,1)}°C · humidity ${esc(cur.humidity_pct)}% · wind ${fmtNum(cur.wind_speed_ms,1)} m/s</p>
+          <h4 class="font-serif text-xl font-semibold text-ink">Plant Disease — MobileNetV3Small + LogReg</h4>
+          <p class="font-mono text-xs text-ink-muted">${esc(c.model_name || '')} · ${esc(c.num_classes || 38)} classes · ${esc(c.image_size || 160)}px input · offline backbone</p>
         </div>
-        <span class="badge b-info ml-auto"><span class="live-dot"></span> live observation</span>
-      </div>`;
-    if (fc.available && fc.days) {
-      $('#weatherForecast').innerHTML = fc.days.map(d => `
-        <div class="card p-4">
-          <p class="text-xs font-bold text-slate-400">${esc(d.date)}</p>
-          <p class="text-lg font-extrabold mt-1">${fmtNum(d.temp_max_c,1)}° / ${fmtNum(d.temp_min_c,1)}°</p>
-          <p class="text-xs text-slate-500 capitalize">${esc(d.condition||'')}</p>
-          <p class="text-xs text-sky-400 mt-1">${fmtNum(d.rainfall_mm,1)} mm rain</p>
-        </div>`).join('');
-    }
-  } catch (e) {
-    $('#weatherCurrent').innerHTML = `<div class="card p-6 text-sm text-bad-400">${esc(errText(e))}</div>`;
-    $('#weatherForecast').classList.add('hidden');
-  }
-}
+      </div>
+      <div class="flex gap-2">
+        <span class="badge ${c.available ? 'b-ok' : 'b-err'}">${c.available ? 'Artifact present' : 'Missing'}</span>
+        <span class="badge b-info">${esc(c.task || 'classification')}</span>
+      </div>
+    </div>
 
-/* ================= recommendations ================= */
-async function loadRecs() {
-  const fid = $('#recFarm').value;
-  const box = $('#recList');
-  box.innerHTML = '<p class="text-slate-500 text-sm">Generating…</p>';
-  try {
-    const d = await api('/api/recommendations/' + (fid ? '?farm_id=' + fid : ''));
-    const recs = d.recommendations || [];
-    box.innerHTML = recs.map(r => `
-      <div class="card p-4 flex gap-4">
-        <span class="badge ${r.severity==='high'?'b-high':r.severity==='medium'?'b-med':r.severity==='low'?'b-low':'b-info'} h-fit">${esc(r.severity||'info')}</span>
-        <div class="flex-1">
-          <p class="text-sm text-slate-200">${esc(r.message)}</p>
-          <p class="text-[11px] text-slate-500 mt-1">source: ${esc(r.source||'—')}${r.category?' · '+esc(r.category):''}</p>
+    ${metricGrid([
+      ['Accuracy', fmtNum((tm.accuracy || 0) * 100, 2) + '%'],
+      ['Macro F1', fmtNum(tm.macro_f1, 4)],
+      ['Weighted F1', fmtNum(tm.weighted_f1, 4)],
+      ['Precision', fmtNum(tm.macro_precision, 4)],
+      ['Recall', fmtNum(tm.macro_recall, 4)],
+      ['Test n', esc(tm.n ?? '—')],
+    ])}
+
+    <div class="card-soft p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <p class="metric-lbl">Per-Class F1 Breakdown (${currentPerClassData.length} classes)</p>
+        <div class="flex gap-1.5">
+          <button class="pill-tab ${perClassMode === 'top' ? 'active' : ''}" data-pcmode="top" onclick="switchPerClassMode('top')">Top 15</button>
+          <button class="pill-tab ${perClassMode === 'bottom' ? 'active' : ''}" data-pcmode="bottom" onclick="switchPerClassMode('bottom')">Lowest 15</button>
         </div>
-      </div>`).join('') || '<p class="text-slate-500 text-sm">No recommendations.</p>';
-  } catch (e) {
-    // 404 = no farm context for this identity — guidance, not an error.
-    box.innerHTML = e.status === 404
-      ? '<p class="text-sm text-slate-400">No farm context available — add a farm under <b>Data → Farms &amp; Sensors</b> for personalized recommendations.</p>'
-      : `<p class="text-sm text-bad-400">${esc(errText(e))}</p>`;
-  }
-}
+      </div>
+      <div class="h-80"><canvas id="perClassChart"></canvas></div>
+    </div>
 
-/* ================= farms & sensors ================= */
-async function loadFarms() {
-  try {
-    const farms = await api('/api/farms/');
-    $('#farmList').innerHTML = farms.length ? farms.map(f => `
-      <div class="card p-3 flex items-center justify-between">
-        <div><p class="font-semibold text-sm">${esc(f.name)}</p>
-        <p class="text-[11px] text-slate-500">${esc(f.location||'—')}${f.total_area?' · '+esc(f.total_area)+' ac':''}${f.soil_type?' · '+esc(f.soil_type):''} · ${f.crop_count} crop(s)</p></div>
-        <button class="btn btn-danger !py-1 !px-3 text-xs" onclick="delFarm('${f.id}')"><i class="fa-solid fa-trash"></i></button>
-      </div>`).join('') : '<p class="text-slate-500 text-sm">No farms yet — add one above.</p>';
-    const opts = farms.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
-    $('#sensorFarm').innerHTML = '<option value="">— select —</option>' + opts;
-    $('#recFarm').innerHTML = '<option value="">— General guidance —</option>' + opts;
-  } catch (e) { $('#farmList').innerHTML = `<p class="text-sm text-bad-400">${esc(errText(e))}</p>`; }
-}
-async function delFarm(id) {
-  if (IS_DEMO) { toast('demo account is read-only', false); return; }
-  if (!confirm('Delete this farm and its records?')) return;
-  try { await api('/api/farms/' + id, { method:'DELETE' }); toast('Farm deleted'); loadFarms(); }
-  catch (e) { toast(errText(e), false); }
-}
-$('#farmForm').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  try {
-    await api('/api/farms/', { method:'POST', json: {
-      name: $('#farmName').value, location: $('#farmLoc').value || null,
-      total_area: $('#farmArea').value === '' ? null : parseFloat($('#farmArea').value),
-      soil_type: $('#farmSoil').value || null } });
-    $('#farmForm').reset(); toast('Farm added'); loadFarms();
-  } catch (e) { toast(errText(e), false); }
-});
-async function loadSensors() {
-  try {
-    const [sensors, farms] = await Promise.all([api('/api/sensors/'), api('/api/farms/')]);
-    $('#sensorList').innerHTML = sensors.length ? sensors.map(s => {
-      const f = farms.find(x => x.id === s.farm_id);
-      return `<div class="card p-3 flex items-center justify-between">
-        <div><p class="font-semibold text-sm">${esc(s.name || s.device_id)}</p>
-        <p class="text-[11px] text-slate-500 mono">${esc(s.device_id)} · ${esc(f?f.name:'?')} · ${esc(s.status)}</p></div>
-        <button class="btn btn-danger !py-1 !px-3 text-xs" onclick="delSensor('${s.id}')"><i class="fa-solid fa-trash"></i></button>
-      </div>`;
-    }).join('') : '<p class="text-slate-500 text-sm">No sensors registered.</p>';
-    if (farms.length) loadReadings(farms[0].id);
-  } catch (e) { $('#sensorList').innerHTML = `<p class="text-sm text-bad-400">${esc(errText(e))}</p>`; }
-}
-async function loadReadings(fid) {
-  try {
-    const rows = await api('/api/sensors/data/latest?farm_id=' + fid);
-    const withData = rows.filter(r => r.latest);
-    $('#sensorReadings').innerHTML = withData.length ? `
-      <p class="metric-lbl mb-2">Latest readings</p>` + withData.map(r => `
-      <div class="card p-3 text-xs mono text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
-        <span class="text-leaf-300 font-bold">${esc(r.sensor.device_id)}</span>
-        ${r.latest.temperature!=null?`<span>T ${fmtNum(r.latest.temperature,1)}°C</span>`:''}
-        ${r.latest.humidity!=null?`<span>RH ${fmtNum(r.latest.humidity,0)}%</span>`:''}
-        ${r.latest.soil_moisture!=null?`<span>SM ${fmtNum(r.latest.soil_moisture,0)}%</span>`:''}
-        ${r.latest.ph_level!=null?`<span>pH ${fmtNum(r.latest.ph_level,1)}</span>`:''}
-        <span class="${r.online?'text-leaf-400':'text-slate-600'}">${r.online?'● online':'○ offline'}</span>
-      </div>`).join('') : '';
-  } catch (e) { /* readings optional */ }
-}
-async function delSensor(id) {
-  if (IS_DEMO) { toast('demo account is read-only', false); return; }
-  if (!confirm('Delete this sensor?')) return;
-  try { await api('/api/sensors/' + id, { method:'DELETE' }); toast('Sensor deleted'); loadSensors(); }
-  catch (e) { toast(errText(e), false); }
-}
-$('#sensorForm').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  try {
-    const res = await api('/api/sensors/', { method:'POST', json: {
-      farm_id: $('#sensorFarm').value, device_id: $('#sensorDevice').value || undefined,
-      name: $('#sensorName').value || undefined } });
-    $('#sensorTokenVal').textContent = res.token;
-    $('#sensorToken').classList.remove('hidden');
-    $('#sensorForm').reset(); toast('Sensor registered — save the token now'); loadSensors();
-  } catch (e) { toast(errText(e), false); }
-});
-
-/* ================= history ================= */
-async function loadHistory() {
-  const tb = $('#historyBody');
-  try {
-    const rows = await api('/api/history/');
-    tb.innerHTML = rows.length ? rows.map(r => `
-      <tr class="border-b border-white/5 hover:bg-white/[0.02]">
-        <td class="px-5 py-3"><span class="badge ${r.type==='disease'?'b-med':'b-info'}">${esc(r.type)}</span></td>
-        <td class="px-5 py-3 font-medium">${esc(r.result)}</td>
-        <td class="px-5 py-3 text-xs text-slate-500 mono max-w-xs truncate">${esc(JSON.stringify(r.inputs||{}))}</td>
-        <td class="px-5 py-3 mono text-xs">${r.confidence!=null?fmtNum(r.confidence*100,1)+'%':'—'}</td>
-        <td class="px-5 py-3 text-xs text-slate-500">${esc((r.created_at||'').replace('T',' ').slice(0,19))}</td>
-      </tr>`).join('')
-      : '<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No predictions yet — run one from the Predict section.</td></tr>';
-  } catch (e) { tb.innerHTML = `<tr><td colspan="5" class="px-5 py-6 text-center text-bad-400">${esc(errText(e))}</td></tr>`; }
+    <div class="space-y-2">${(c.limitations || []).map(l => `<div class="caveat"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(l)}</span></div>`).join('')}</div>`;
+  requestAnimationFrame(() => renderPerClassChart(el.querySelector('#perClassChart')));
+  return el;
 }
 </script>
 </body>

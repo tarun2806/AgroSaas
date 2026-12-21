@@ -90,10 +90,12 @@ def train() -> dict:
                    callbacks=[es2, csvlog2], verbose=1)
     ft_s = round(time.time() - t0, 1)
 
-    # save best model
+    # save best model (align class_index path with production features/ directory)
     model_path = ARTIFACTS / "plant_disease_mnv3small.keras"
     model.save(model_path)
-    (ARTIFACTS / "class_index.json").write_text(json.dumps(c2i, indent=2))
+    feat_dir = ARTIFACTS / "features"
+    feat_dir.mkdir(parents=True, exist_ok=True)
+    (feat_dir / "class_index.json").write_text(json.dumps(c2i, indent=2))
 
     hist = {"head_epochs": len(h1.history["loss"]),
             "head_best_val_acc": float(max(h1.history.get("val_acc", [0]))),
