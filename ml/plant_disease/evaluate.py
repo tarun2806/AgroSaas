@@ -1,7 +1,7 @@
 """Plant disease evaluation: metrics, confusion matrix, per-class report, plots.
 
 Default mode evaluates the PRODUCTION model:
-  offline MobileNetV3Small backbone + GAP(576) + disease_head.joblib.
+  offline MobileNetV3Small backbone + GAP(576) + disease_head_mlp_v2.joblib (E8 MLP v2).
 Use --legacy-keras explicitly to evaluate the abandoned end-to-end Keras
 checkpoint (plant_disease_mnv3small.keras).
 

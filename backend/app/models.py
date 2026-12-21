@@ -39,5 +39,6 @@ class ModelFeedback(db.Model):
     inputs = db.Column(db.JSON)
     notes = db.Column(db.String(300))
     status = db.Column(db.String(20), nullable=False, default='pending', index=True)
+    dedupe_key = db.Column(db.String(64), unique=True, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 

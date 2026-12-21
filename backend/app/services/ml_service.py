@@ -99,13 +99,13 @@ def _load_disease():
                 _disease = {"backbone": backbone, "head": head,
                             "class_index": c2i,
                             "index_to_class": {v: k for k, v in c2i.items()}}
-                logger.info("Disease model loaded (MobileNetV3Small + logreg head)")
+                logger.info("Disease model loaded (MobileNetV3Small + MLP v2 head)")
     return _disease
 
 
 def predict_disease_image(image_bytes: bytes) -> dict:
-    """Full Phase-3 pipeline: bytes -> RGB JPEG -> resize160 -> [-1,1] ->
-    backbone GAP(576) -> LogisticRegression head -> class + probabilities."""
+    """Full pipeline: bytes -> EXIF transpose -> RGB JPEG -> resize160 -> [-1,1] ->
+    backbone GAP(576) -> MLP v2 head -> class + probabilities."""
     import io
     import numpy as np
     import tensorflow as tf

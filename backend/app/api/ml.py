@@ -8,6 +8,7 @@ Endpoints (all JWT-protected):
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import logging
 import math
@@ -19,6 +20,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from prometheus_client import Counter, Histogram
+from sqlalchemy.exc import IntegrityError
 
 from ..models import ModelFeedback, db
 from ..services.ml_service import (ModelUnavailable, get_yield_predictor,
@@ -231,11 +233,10 @@ def yield_predict():
     resp = {
         "predicted_yield": round(pred, 4),
         "unit": None,
-        "unit_note": "Official dataset definition is production per unit area "
-                     "(metric tons/hectare; reports 09/16), but an empirical "
-                     "audit found possible mixed unit conventions for some "
-                     "crops — treat absolute values as relative, not an "
-                     "absolute agronomic measure.",
+        "unit_note": "Source-dataset yield units are not independently verified for "
+                     "every crop (especially Coconut) — treat predictions as "
+                     "relative state-level historical estimates, not verified "
+                     "physical farm yields.",
         "crop": crop, "state": state, "season": season, "crop_year": year,
         "model_name": meta.get("model_name", "crop_yield_extra_trees"),
         "model_version": meta.get("version", "v2"),
@@ -376,15 +377,9 @@ def submit_feedback():
     if corrected is None and was_helpful is None:
         return _err("provide was_helpful or corrected_value", 400)
 
-    # Deduplicate pending identical submissions
-    dup = ModelFeedback.query.filter_by(
-        task=task,
-        predicted_value=predicted_value,
-        corrected_value=corrected,
-        status="pending",
-    ).first()
-    if dup is not None:
-        return jsonify({"id": str(dup.id), "status": "duplicate"}), 200
+    # Atomic DB-level deduplication (safe under concurrent requests on SQLite + PostgreSQL)
+    raw_key = f"{task}|{predicted_value}|{corrected or ''}|pending"
+    dedupe_key = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
 
     raw_inputs = data.get("inputs")
     safe_inputs = None
@@ -402,9 +397,18 @@ def submit_feedback():
         inputs=safe_inputs,
         notes=None,  # free-text omitted to avoid accidental PII storage
         status="pending",
+        dedupe_key=dedupe_key,
     )
-    db.session.add(row)
-    db.session.commit()
+    try:
+        db.session.add(row)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        existing = ModelFeedback.query.filter_by(dedupe_key=dedupe_key).first()
+        return jsonify({
+            "id": str(existing.id) if existing else None,
+            "status": "duplicate",
+        }), 200
     return jsonify({
         "id": str(row.id),
         "status": "pending",

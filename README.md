@@ -182,7 +182,7 @@ pip install -r ml/requirements-ml.txt
 python -m ml.crop_yield.evaluate --min-n 1 --no-write   # include low-sample crops (e.g. Coconut)
 python -m ml.crop_yield.predict
 
-# Plant disease (evaluates production MobileNetV3Small + LogReg head)
+# Plant disease (evaluates production MobileNetV3Small + MLP v2 head)
 python -m ml.plant_disease.evaluate test                # read-only (does not overwrite artifacts)
 python -m ml.plant_disease.predict /path/to/leaf.jpg
 ```
