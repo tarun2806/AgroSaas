@@ -7,6 +7,8 @@ services:
     # guaranteed here; Render build-time env may lack the DB connection).
     startCommand: "cd backend && flask db upgrade && gunicorn run:app --workers=1 --threads=2 --timeout=120 -b 0.0.0.0:$PORT"
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
       - key: FLASK_APP
         value: run.py
       - key: RENDER

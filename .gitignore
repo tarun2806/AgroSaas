@@ -31,6 +31,7 @@ datasets/extracted/
 
 # Regenerable ML feature caches (rebuild via ml/plant_disease feature extraction)
 ml/artifacts/plant_disease/features/*.npy
+ml/artifacts/**/*.log
 
 # Test caches
 .pytest_cache/

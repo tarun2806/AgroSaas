@@ -89,7 +89,9 @@ def login():
     user = User.query.filter_by(email=email).first()
     # System-owned demo accounts cannot authenticate — they exist only to
     # receive server-minted read-only dashboard tokens.
-    if user and user.role != DEMO_ROLE and check_password_hash(user.password_hash, password):
+    if (user and isinstance(password, str) and password
+            and user.role != DEMO_ROLE
+            and check_password_hash(user.password_hash, password)):
         access_token = create_access_token(identity=str(user.id))
         return jsonify(access_token=access_token), 200
 
@@ -129,7 +131,7 @@ def change_password():
     data = request.get_json(silent=True) or {}
     current = data.get('current_password')
     new = data.get('new_password')
-    if not current or not check_password_hash(user.password_hash, current):
+    if not isinstance(current, str) or not current or not check_password_hash(user.password_hash, current):
         return jsonify({"error": "current password is incorrect"}), 400
     if not isinstance(new, str) or len(new) < 8:
         return jsonify({"error": "new password must be at least 8 characters"}), 400

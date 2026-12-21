@@ -1,11 +1,4 @@
 -r requirements.txt
-joblib
-pandas
-numpy
-tensorflow
-pillow
-xgboost
-scipy
-scikit-learn
-matplotlib
-seaborn
+-r requirements-inference.txt
+matplotlib>=3.8
+seaborn>=0.13

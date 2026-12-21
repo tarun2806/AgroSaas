@@ -35,5 +35,6 @@ ENV FLASK_APP=run.py
 # Expose port (Internal to Docker network)
 EXPOSE 8000
 
-# Use Gunicorn for production
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "120", "run:app"]
+# Single worker + threads keeps TensorFlow RAM bounded and avoids duplicating
+# in-memory rate limiters / caches across processes.
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "2", "--timeout", "120", "run:app"]

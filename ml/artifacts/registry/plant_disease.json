@@ -20,7 +20,7 @@
       "macro_recall": 0.7997436922679859,
       "n": 8131
     },
-    "artifact_path": "ml/artifacts/plant_disease/disease_head.joblib + tf.keras.applications.MobileNetV3Small",
+    "artifact_path": "ml/artifacts/plant_disease/disease_head.joblib + ml/artifacts/plant_disease/backbone/mobilenet_v3_small_imagenet.h5",
     "preprocessing": "decode_jpeg->RGB->resize160->[-1,1]->backbone(GAP)",
     "seed": 42,
     "env": {

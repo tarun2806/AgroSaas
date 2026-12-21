@@ -17,4 +17,5 @@ if os.environ.get('MQTT_ENABLED') == '1':
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5001))
-    app.run(debug=True, port=port)
+    debug = os.environ.get('FLASK_DEBUG') == '1' or os.environ.get('FLASK_ENV') == 'development'
+    app.run(debug=debug, port=port)

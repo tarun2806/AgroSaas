@@ -187,4 +187,4 @@ def start_mqtt_listener(app):
 
 
 if __name__ == "__main__":
-    start_mqtt_listener()
+    raise SystemExit("Run the standalone worker via: cd backend && python mqtt_worker.py")

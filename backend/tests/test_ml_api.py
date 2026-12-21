@@ -273,3 +273,16 @@ def test_models_endpoint_returns_real_metrics(client):
     assert d["test_metrics"]["accuracy"] > 0
     assert d["num_classes"] == 38
     assert len(d["per_class"]) == 38
+
+
+def test_yield_rejects_boolean_year_and_no_duplicate_state_key(client):
+    r1 = client.post("/api/ml/crop-yield/predict", headers=_h(client),
+                     json={"crop": "Rice", "state": "Karnataka",
+                           "season": "Kharif", "crop_year": True})
+    assert r1.status_code == 400
+    r2 = client.post("/api/ml/crop-yield/predict", headers=_h(client),
+                     json={"crop": "Rice", "state": "NotAState",
+                           "season": "Kharif", "crop_year": 2024})
+    assert r2.status_code == 400
+    details = r2.get_json()["details"]
+    assert "state" in details and "states" not in details

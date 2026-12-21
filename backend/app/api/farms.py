@@ -5,7 +5,7 @@ Every route requires JWT and verifies the farm belongs to the token user
 """
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from ..models import db, Farm, CropRecord, SensorData, Sensor
+from ..models import db, Farm, CropRecord, SensorData, Sensor, WeatherSnapshot
 from datetime import datetime
 import math
 import uuid
@@ -147,7 +147,8 @@ def delete_farm(farm_id):
     farm = _get_owned_farm(farm_id)
     if farm is None:
         return jsonify({"error": "farm not found"}), 404
-    # children have no DB-level cascade — remove explicitly
+    # children have no DB-level cascade — remove explicitly (keep weather snapshots detached)
+    WeatherSnapshot.query.filter_by(farm_id=farm.id).update({"farm_id": None})
     SensorData.query.filter_by(farm_id=farm.id).delete()
     Sensor.query.filter_by(farm_id=farm.id).delete()
     CropRecord.query.filter_by(farm_id=farm.id).delete()

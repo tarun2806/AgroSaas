@@ -13,9 +13,6 @@
         "Season"
       ],
       "numeric": [
-        "Crop",
-        "State",
-        "Season",
         "Crop_Year",
         "yield_lag1",
         "rainfall_lag1",
@@ -37,7 +34,7 @@
       "mean_error": 1.0912234572325619,
       "n": 3026
     },
-    "artifact_path": "/Users/pc/Documents/My Projects/AgroSaas/ml/artifacts/crop_yield/yield_with_lags_imputed_gradient_boosting.joblib",
+    "artifact_path": "ml/artifacts/crop_yield/yield_with_lags_imputed_gradient_boosting.joblib",
     "preprocessing": "ColumnTransformer: OneHotEncoder(handle_unknown=ignore) + SimpleImputer(median,add_indicator)+StandardScaler; fit on train+val",
     "seed": 42,
     "env": {

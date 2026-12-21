@@ -34,7 +34,7 @@ const char* password = "YOUR_WIFI_PASSWORD";
 const char* mqtt_server = "YOUR_MQTT_BROKER_IP"; // e.g., 192.168.1.10
 const int   mqtt_port = 1883;                    // use 8883 + WiFiClientSecure for TLS
 
-// ---------- Device provisioning (from POST /api/sensors/register) ----------
+// ---------- Device provisioning (from POST /api/sensors/) ----------
 const char* DEVICE_ID    = "YOUR_DEVICE_ID";     // e.g. "esp32-field-01"
 const char* DEVICE_TOKEN = "YOUR_DEVICE_TOKEN";  // shown once at registration
 
@@ -73,7 +73,7 @@ void reconnect() {
       Serial.print("failed, rc=");
       Serial.print(client.state());
       Serial.println(" try again in 5 seconds");
-      delay(500);
+      delay(5000);
     }
   }
 }

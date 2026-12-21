@@ -19,8 +19,8 @@ The project is designed to make agricultural machine-learning workflows understa
 
 | Model | Approach | Evaluation snapshot | Important limitation |
 |---|---|---|---|
-| Crop yield | Gradient-boosting regression with leakage-reviewed lag features | MAE 8.72, RMSE 107.11, R² 0.985, n=3,026 | State-level dataset estimates; the reported unit interpretation needs care. The high R² is documented and should not be treated as proof of field accuracy. |
-| Plant disease | MobileNetV3Small image features + logistic-regression head | Accuracy 84.8%, macro-F1 0.806, n=8,131 | Evaluated on a PlantVillage-domain dataset; real-world field performance may be lower. |
+| Crop yield | Gradient-boosting regression with leakage-reviewed lag features | **All test rows (`n=3,026`):** MAE 8.72, RMSE 107.11, R² 0.985 · **Excl. 25 Coconut rows (`n=3,001`):** MAE 1.21, RMSE 8.37, R² 0.684 | State-level estimates with mixed source-dataset units (`model_metadata.json` notes quintals/ha; `api/ml.py` notes metric tons/ha caveat). High overall R² is driven by 25 Coconut outlier rows (`max=16,935.1`, Coconut MAE `911.28`). |
+| Plant disease | MobileNetV3Small image features + logistic-regression head | Accuracy 84.8%, macro-F1 0.806, weighted-F1 0.847, `n=8,131` | Reproduced from committed `test_pred.npy` / `test_true.npy`. Evaluated on a PlantVillage-domain dataset; real-world field performance may be lower. |
 
 Metrics are only meaningful with their dataset, split, target definition, and evaluation method. Review the model artifacts and reports before comparing these values with other experiments. Do not interpret a model's confidence score as its real-world probability of being correct.
 
@@ -114,10 +114,18 @@ source .venv/bin/activate
 
 ```bash
 python -m pip install --upgrade pip
-pip install -r backend/requirements.txt
+pip install -r backend/requirements.txt -r backend/requirements-inference.txt
 ```
 
+(`backend/requirements-local.txt` adds plotting dependencies `matplotlib` and `seaborn` for local development.)
+
 ### 4. Configure environment
+
+Copy `.env.example` to `.env` and fill in the values you need:
+
+```bash
+cp .env.example .env
+```
 
 The application reads configuration from environment variables (and a local `.env` file when present).
 
@@ -245,9 +253,11 @@ The compose stack is optional. The core application and ML workflows do not requ
 
 ## Known limitations
 
-- Crop-yield estimates are based on the available dataset and lagged historical features; dataset-level performance does not establish farm-level accuracy.
+- Crop-yield overall test R² (`0.985`) is heavily influenced by 25 Coconut outlier rows (possible mixed unit convention in the source dataset); excluding Coconut, test R² is `0.684` (`n=3,001`). Dataset-level performance does not establish farm-level accuracy.
 - Plant-disease evaluation is based on a PlantVillage-domain dataset. Images captured in real field conditions can differ substantially.
-- Weather and IoT functionality depends on external services, credentials, broker availability, and configured hardware.
+- Weather city-name lookups currently append `,IN` (use `lat`/`lon` for non-India coordinates).
+- Weather and IoT functionality depends on external services, credentials, broker availability, and configured hardware. Sample ESP32 firmware (`iot/esp32/main.ino`) includes placeholder values for `humidity` and `ph_level`.
+- Render free-tier memory constraints (512 MB RAM) with TensorFlow 2.16 + MobileNetV3Small have not been live-verified.
 - Some model training/fine-tuning workflows are intended for experimentation and are not part of the production inference path.
 - A frontend build or passing API tests does not replace browser-based usability, accessibility, and responsive testing.
 

@@ -246,7 +246,7 @@ def record_data():
                 reading_ts = datetime.fromisoformat(
                     str(data['reading_ts']).replace('Z', '+00:00'))
                 if reading_ts.tzinfo is not None:
-                    reading_ts = reading_ts.replace(tzinfo=None)
+                    reading_ts = reading_ts.astimezone(timezone.utc).replace(tzinfo=None)
                 if abs((datetime.utcnow() - reading_ts).days) > 30:
                     return jsonify({"error": "reading_ts implausible (>30 days off)"}), 400
             except ValueError:

@@ -1,11 +1,11 @@
 from flask import Flask, jsonify, request
 from flask_jwt_extended import JWTManager, verify_jwt_in_request
 from flask_cors import CORS
+from werkzeug.exceptions import HTTPException
 from .config import Config
 from .models import db
 from .schemas import ma
 import logging
-from logging.handlers import RotatingFileHandler
 import os
 from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 
@@ -26,7 +26,7 @@ def create_app(config_class=Config):
     # Logging Configuration
     # (Disabled file-based logging for Vercel compatibility)
     app.logger.setLevel(logging.INFO)
-    app.logger.info('AgroSaaS API Startup (Vercel Optimized)')
+    app.logger.info('AgroSaaS API Startup')
 
     # Register Blueprints
     from .api.auth import auth_bp
@@ -61,6 +61,9 @@ def create_app(config_class=Config):
 
     @app.errorhandler(Exception)
     def handle_exception(e):
+        if isinstance(e, HTTPException):
+            return jsonify({"error": e.name, "message": e.description}), e.code
+        db.session.rollback()
         # Global fallback error handler
         app.logger.error(f"Unhandled Exception: {str(e)}", exc_info=True)
         return jsonify({

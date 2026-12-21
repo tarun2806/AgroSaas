@@ -50,5 +50,5 @@
       "matplotlib": "3.9.4"
     }
   },
-  "artifact": "/Users/pc/Documents/My Projects/AgroSaas/ml/artifacts/crop_yield/yield_with_lags_imputed_gradient_boosting.joblib"
+  "artifact": "ml/artifacts/crop_yield/yield_with_lags_imputed_gradient_boosting.joblib"
 }

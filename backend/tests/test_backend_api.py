@@ -456,3 +456,64 @@ def test_regular_user_writes_unaffected(ctx):
     r = ctx.post("/api/farms/", headers=H(ctx),
                  json={"name": "PolicyCheckFarm"})
     assert r.status_code == 201
+
+
+def test_http_exception_preserves_status_code(ctx):
+    # GET /api/auth/login is POST-only; must return 405, not 500.
+    r = ctx.get("/api/auth/login")
+    assert r.status_code == 405
+    assert "error" in r.get_json()
+
+
+def test_login_missing_or_nonstring_password_returns_401(ctx):
+    from app.api import auth as _auth_mod
+    _auth_mod._login_hits.clear()
+    r1 = ctx.post("/api/auth/login", json={"email": "u1@test.local"})
+    assert r1.status_code == 401
+    r2 = ctx.post("/api/auth/login", json={"email": "u1@test.local", "password": 12345})
+    assert r2.status_code == 401
+
+
+def test_delete_farm_detaches_weather_snapshots(ctx):
+    from app.models import WeatherSnapshot
+    r = ctx.post("/api/farms/", headers=H(ctx), json={"name": "SnapshotFarm"})
+    assert r.status_code == 201
+    fid = r.get_json()["id"]
+    import uuid
+    with ctx._app.app_context():
+        snap = WeatherSnapshot(
+            farm_id=uuid.UUID(fid),
+            user_id=uuid.UUID(ctx._ids["u1"]),
+            location="Bengaluru",
+            payload={"available": True},
+        )
+        db.session.add(snap)
+        db.session.commit()
+        snap_id = snap.id
+    dr = ctx.delete(f"/api/farms/{fid}", headers=H(ctx))
+    assert dr.status_code == 200
+    with ctx._app.app_context():
+        after = db.session.get(WeatherSnapshot, snap_id)
+        assert after is not None and after.farm_id is None
+
+
+def test_sensor_reading_ts_normalized_to_utc(ctx):
+    from datetime import datetime, timezone
+    from app.models import SensorData
+    # Use a recent timestamp with explicit +05:30 offset
+    now_utc = datetime.now(timezone.utc).replace(microsecond=0)
+    ts_str = now_utc.isoformat().replace("+00:00", "+00:00")
+    from datetime import timedelta
+    ist = timezone(timedelta(hours=5, minutes=30))
+    ts_ist = now_utc.astimezone(ist).isoformat()
+    r = ctx.post("/api/sensors/data", headers=H(ctx), json={
+        "farm_id": ctx._ids["f1"],
+        "temperature": 25.0,
+        "reading_ts": ts_ist,
+    })
+    assert r.status_code == 201
+    rid = r.get_json()["id"]
+    with ctx._app.app_context():
+        row = db.session.get(SensorData, rid)
+        assert row is not None
+        assert row.reading_ts == now_utc.replace(tzinfo=None)

@@ -186,8 +186,11 @@ def yield_predict():
     crop = str(data.get("crop", "")).strip()
     state = str(data.get("state", "")).strip()
     season = str(data.get("season", "")).strip()
+    raw_year = data.get("crop_year") if "crop_year" in data else data.get("year")
+    if isinstance(raw_year, bool):
+        return _err("crop_year must be an integer", 400)
     try:
-        year = int(data.get("crop_year") or data.get("year"))
+        year = int(raw_year)
     except (TypeError, ValueError):
         return _err("crop_year must be an integer", 400)
 
@@ -195,7 +198,6 @@ def yield_predict():
     if crop not in sup["crops"]:
         errors["crop"] = f"unsupported crop; choose from {len(sup['crops'])} supported values"
     if state not in sup["states"]:
-        errors["states"] = "unsupported state"
         errors["state"] = f"unsupported state; choose from {len(sup['states'])} supported values"
     if season not in sup["seasons"]:
         errors["season"] = f"unsupported season; choose from {sup['seasons']}"

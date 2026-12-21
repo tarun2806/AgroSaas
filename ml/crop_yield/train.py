@@ -19,7 +19,7 @@ from ml.common.metrics import regression_metrics
 from ml.common.model_registry import register
 from ml.common.reproducibility import env_info, set_seed
 
-from .config import ARTIFACTS, EXPERIMENTS, REPO_ROOT, SEED
+from .config import ARTIFACTS, CATEGORICAL, EXPERIMENTS, LAG_FEATURES, NUMERIC_BASE, REPO_ROOT, SEED
 from .dataset import get_xy, load_frozen
 from .preprocessing import feature_columns, make_preprocessor
 
@@ -126,8 +126,8 @@ def select_and_finalize(summary: pd.DataFrame):
     reg = register("crop_yield", {
         "model_name": meta["model_name"], "version_note": "final",
         "architecture": mname, "dataset": "crop_yield_frozen.csv (freeze 2026-12-16)",
-        "feature_config": {"categorical": ["Crop", "State", "Season"],
-                           "numeric": feats},
+        "feature_config": {"categorical": CATEGORICAL,
+                           "numeric": NUMERIC_BASE + (LAG_FEATURES if with_lags else [])},
         "validation_metrics": meta["val_metrics"],
         "test_metrics": test_m,
         "artifact_path": str(model_file.relative_to(REPO_ROOT)),
