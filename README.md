@@ -46,7 +46,7 @@ The application provides an interactive, responsive web interface (including mob
 
 ### Human-in-the-Loop Feedback Architecture
 
-`POST /api/ml/feedback` provides an authenticated, **opt-in** feedback queue (`status="pending"`) for future offline review via `python -m ml.common.review_feedback`. It is disabled for anonymous public sessions, requires explicit `consent: true`, validates yield units and disease class labels, drops free-text notes (PII protection), deduplicates pending entries, and **never** auto-retrains live models.
+`POST /api/ml/feedback` provides an authenticated, **opt-in** feedback queue (`status="pending"`) for future offline review via `python -m ml.common.review_feedback`. It is disabled for anonymous public sessions, requires explicit `consent: true`, validates yield units and disease class labels, drops free-text notes (PII protection), enforces concurrency-safe database-level deduplication via a unique SHA-256 `dedupe_key` (`h9c0d1e2f3g4`), and **never** auto-retrains live models.
 
 ---
 
@@ -65,9 +65,9 @@ AgroSaas/
 │   │   ├── templates/v2/
 │   │   │   └── dashboard.html       # Responsive 4-section web & mobile UI
 │   │   ├── config.py                # Environment & secret validation
-│   │   ├── models.py                # SQLAlchemy models
+│   │   ├── models.py                # SQLAlchemy models (User, ModelFeedback)
 │   │   └── schemas.py               # Marshmallow validation schemas
-│   ├── migrations/                  # Alembic database migrations
+│   ├── migrations/                  # Alembic database migrations (through h9c0d1e2f3g4)
 │   ├── nginx/nginx.conf             # Reverse-proxy config (/metrics blocked)
 │   ├── tests/                       # Backend, DB config & ML API tests
 │   ├── Dockerfile                   # Python 3.11 + Gunicorn container
@@ -76,7 +76,7 @@ AgroSaas/
 │   ├── requirements-local.txt       # Local dev + plotting dependencies
 │   └── run.py                       # Flask entry point
 ├── ml/
-│   ├── common/                      # Metrics, registry & reproducibility helpers
+│   ├── common/                      # Metrics, registry, review_feedback & reproducibility helpers
 │   ├── crop_yield/                  # Yield config, dataset, prep, train, eval, predict
 │   ├── plant_disease/               # Disease config, dataset, feature model, eval, predict
 │   ├── artifacts/                   # Production model bundles, backbone .h5 & metrics
@@ -162,7 +162,10 @@ Open **http://127.0.0.1:5001**.
 | `GET` | `/api/ml/crop-yield/options` | Supported crops, states & seasons |
 | `POST` | `/api/ml/crop-yield/predict` | Pre-season crop-yield prediction |
 | `POST` | `/api/ml/plant-disease/predict` | Multipart leaf image upload (`image`, JPG/PNG/WebP, max 8 MB) |
+| `POST` | `/api/ml/feedback` | Authenticated, opt-in feedback queue (disabled for public demo sessions) |
+| `GET` | `/api/ml/feedback/summary` | Feedback queue summary counts by status and task |
 | `POST` | `/api/auth/register` / `/login` / `/logout` | User auth endpoints |
+| `POST` | `/api/auth/change-password` | Change password for authenticated user |
 | `GET` | `/api/auth/me` | Current authenticated profile |
 
 All `/api/ml/*` endpoints require `Authorization: Bearer <token>`.
