@@ -437,50 +437,45 @@
             </div>
 
             <form id="yieldForm" class="space-y-5">
-              <div class="grid sm:grid-cols-3 gap-4">
+              <div class="grid sm:grid-cols-2 gap-4">
                 <div class="field"><label for="yCrop">Crop *</label><select id="yCrop" required></select></div>
                 <div class="field"><label for="yState">State *</label><select id="yState" required></select></div>
                 <div class="field"><label for="ySeason">Season *</label><select id="ySeason" required></select></div>
+                <div class="field">
+                  <label for="yYear">Year *</label>
+                  <input id="yYear" type="number" min="1990" max="2030" value="2024" required />
+                </div>
               </div>
 
-              <div class="card-soft p-4 space-y-4">
-                <div class="flex items-center justify-between gap-2">
-                  <p class="text-xs font-semibold text-ink">Forecast year &amp; optional historical lags</p>
-                  <span class="badge b-neut">Missing lags imputed</span>
-                </div>
-                <div class="grid sm:grid-cols-2 gap-4">
+              <details class="card-soft p-4 group">
+                <summary class="cursor-pointer text-xs font-semibold text-ink flex items-center justify-between list-none">
+                  <span><i class="fa-solid fa-sliders text-moss-600 mr-1.5"></i> Optional: add last year's data</span>
+                  <span class="text-[11px] font-normal text-ink-muted group-open:hidden">Skip if you don't have it</span>
+                </summary>
+                <div class="grid sm:grid-cols-2 gap-4 mt-4 pt-3 border-t border-line/70">
                   <div class="field">
-                    <label for="yYear">Target Crop Year *</label>
-                    <input id="yYear" type="number" min="1990" max="2030" value="2024" required />
-                    <p class="hint">Range 1990–2030.</p>
-                  </div>
-                  <div class="field">
-                    <label for="yLagYield">Previous-year Yield</label>
+                    <label for="yLagYield">Last year's yield</label>
                     <input id="yLagYield" type="number" step="0.01" min="0" placeholder="e.g. 2.2" />
-                    <p class="hint">Dataset units (metric tons/ha for grain crops).</p>
+                    <p class="hint">Metric tons/ha for grain crops.</p>
                   </div>
                   <div class="field">
-                    <label for="yLagRain">Previous-year Rainfall</label>
+                    <label for="yLagRain">Last year's rainfall</label>
                     <input id="yLagRain" type="number" step="0.1" min="0" placeholder="e.g. 900" />
-                    <p class="hint">Annual rainfall (mm).</p>
+                    <p class="hint">Millimeters (mm).</p>
                   </div>
                   <div class="field">
-                    <label for="yLagFert">Previous-year Fertilizer</label>
+                    <label for="yLagFert">Last year's fertilizer</label>
                     <input id="yLagFert" type="number" step="0.1" min="0" placeholder="kg/ha" />
-                    <p class="hint">Optional historical input.</p>
                   </div>
-                  <div class="field sm:col-span-2">
-                    <label for="yLagPest">Previous-year Pesticide</label>
+                  <div class="field">
+                    <label for="yLagPest">Last year's pesticide</label>
                     <input id="yLagPest" type="number" step="0.1" min="0" placeholder="kg/ha" />
-                    <p class="hint">Post-planting same-season totals are intentionally excluded to prevent leakage.</p>
                   </div>
                 </div>
-              </div>
+                <button type="button" class="btn btn-secondary btn-sm mt-3" onclick="resetYieldForm()">Clear optional fields</button>
+              </details>
 
-              <div class="flex flex-wrap items-center gap-3">
-                <button type="submit" id="yieldBtn" class="btn btn-primary"><i class="fa-solid fa-play"></i><span>Run prediction</span></button>
-                <button type="button" class="btn btn-secondary" onclick="resetYieldForm()">Clear lags</button>
-              </div>
+              <button type="submit" id="yieldBtn" class="btn btn-primary"><i class="fa-solid fa-play"></i><span>Predict yield</span></button>
             </form>
           </div>
 
@@ -708,6 +703,9 @@ function toast(msg, ok=true) {
 }
 function errText(e) { return (e && e.message) ? e.message : 'Request failed'; }
 
+/* ================= models / overview ================= */
+let MODELS = null;
+
 /* ================= boot ================= */
 (async function init() {
   if (!TOKEN) { $('#sessionBanner').classList.remove('hidden'); }
@@ -715,8 +713,6 @@ function errText(e) { return (e && e.message) ? e.message : 'Request failed'; }
   loadYieldOptions();
 })();
 
-/* ================= models / overview ================= */
-let MODELS = null;
 async function fetchModels() {
   if (!MODELS) MODELS = await api('/api/ml/models');
   return MODELS.models;
@@ -789,10 +785,14 @@ async function loadYieldOptions() {
   try {
     const d = await api('/api/ml/crop-yield/options');
     const s = d.supported || {};
-    const fill = (id, vals) => { $(id).innerHTML = vals.map(v => `<option>${esc(v)}</option>`).join(''); };
-    fill('#yCrop', s.crops || []);
-    fill('#yState', s.states || []);
-    fill('#ySeason', s.seasons || []);
+    const fill = (id, vals, preferred) => {
+      const el = $(id);
+      el.innerHTML = vals.map(v => `<option>${esc(v)}</option>`).join('');
+      if (preferred && vals.includes(preferred)) el.value = preferred;
+    };
+    fill('#yCrop', s.crops || [], 'Rice');
+    fill('#yState', s.states || [], 'Karnataka');
+    fill('#ySeason', s.seasons || [], 'Kharif');
   } catch (e) { toast('Could not load crop options: ' + errText(e), false); }
 }
 

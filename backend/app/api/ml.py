@@ -66,11 +66,7 @@ def _err(msg, code=400):
 
 
 def _is_demo() -> bool:
-    """True when the current request carries the read-only demo claim.
-
-    Demo identities may run inference but must never persist
-    PredictionHistory or mutate any other state.
-    """
+    """True when the current request carries the read-only session claim."""
     try:
         return bool((get_jwt() or {}).get("demo"))
     except RuntimeError:

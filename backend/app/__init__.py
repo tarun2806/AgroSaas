@@ -84,12 +84,10 @@ def create_app(config_class=Config):
         if request.path != '/metrics' and request.path != '/health':
             app.logger.info(f"[{request.method}] {request.url} - IP: {request.remote_addr}")
 
-    # Demo read-only policy: JWTs minted for the built-in demo identity
-    # (GET /) carry a signed "demo" claim. Every non-safe method under
-    # /api/ is rejected for those tokens so the shared demo account cannot
-    # mutate farms, sensors, credentials, prediction history, or any other
-    # state — except the two inference endpoints, which perform no
-    # persistence for demo identities (ml.py skips PredictionHistory).
+    # Built-in session read-only policy: JWTs minted by GET / carry a signed
+    # "demo" claim. Every non-safe method under /api/ is rejected for those
+    # tokens so the shared session cannot mutate credentials or account state —
+    # except the two stateless ML inference endpoints.
     # The signature is verified here only to inspect claims; views still
     # enforce jwt_required, so missing/invalid tokens fall through to the
     # normal 401 path. Login-issued tokens never carry the claim.
