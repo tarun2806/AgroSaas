@@ -19,9 +19,9 @@ ARTIFACTS_DIR = Path(os.environ.get(
     "ML_ARTIFACTS_DIR", REPO_ROOT / "ml" / "artifacts"))
 
 YIELD_BUNDLE = ARTIFACTS_DIR / "crop_yield" / \
-    "yield_with_lags_imputed_gradient_boosting.joblib"
+    "yield_with_lags_imputed_extra_trees.joblib"
 YIELD_META = ARTIFACTS_DIR / "crop_yield" / "model_metadata.json"
-DISEASE_HEAD = ARTIFACTS_DIR / "plant_disease" / "disease_head.joblib"
+DISEASE_HEAD = ARTIFACTS_DIR / "plant_disease" / "disease_head_mlp_v2.joblib"
 DISEASE_CLASS_INDEX = ARTIFACTS_DIR / "plant_disease" / "features" / "class_index.json"
 DISEASE_TEST_METRICS = ARTIFACTS_DIR / "plant_disease" / "test_metrics.json"
 

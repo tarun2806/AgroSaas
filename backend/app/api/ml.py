@@ -20,6 +20,7 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from prometheus_client import Counter, Histogram
 
+from ..models import ModelFeedback, db
 from ..services.ml_service import (ModelUnavailable, get_yield_predictor,
                                    predict_disease_image)
 
@@ -134,7 +135,8 @@ def model_cards():
         c2i = (json.loads(svc.DISEASE_CLASS_INDEX.read_text())
                if svc.DISEASE_CLASS_INDEX.exists() else {})
         cards["plant_disease"] = {
-            "model_name": "plant_disease_mnv3small_logreg",
+            "model_name": "plant_disease_mnv3small_mlp",
+            "version": "v2",
             "task": "classification",
             "num_classes": len(c2i),
             "backbone": "MobileNetV3Small (ImageNet, packaged offline weights)",
@@ -235,8 +237,8 @@ def yield_predict():
                      "crops — treat absolute values as relative, not an "
                      "absolute agronomic measure.",
         "crop": crop, "state": state, "season": season, "crop_year": year,
-        "model_name": meta.get("model_name", "crop_yield_gradient_boosting"),
-        "model_version": "v1",
+        "model_name": meta.get("model_name", "crop_yield_extra_trees"),
+        "model_version": meta.get("version", "v2"),
         "prediction_mode": "pre_season_forecast",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "limitations": [
@@ -301,8 +303,8 @@ def disease_predict():
         "status": "healthy" if is_healthy else "disease_detected",
         "confidence": result["top_k"][0]["confidence"],
         "top_k": result["top_k"],
-        "model_name": "plant_disease_mnv3small_logreg",
-        "model_version": "v1",
+        "model_name": "plant_disease_mnv3small_mlp",
+        "model_version": "v2",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "confidence_note": "Model confidence on PlantVillage-domain images; "
                            "not a verified probability of field accuracy.",
@@ -313,3 +315,85 @@ def disease_predict():
     }
 
     return jsonify(resp), 200
+
+
+@ml_bp.route("/feedback", methods=["POST"])
+@jwt_required()
+def submit_feedback():
+    """Queue optional user feedback for offline human review.
+
+    Never retrains models directly and never stores raw images or PII.
+    """
+    user_id = get_jwt_identity()
+    if _rate_limited(f"feedback:{user_id}"):
+        return _err("rate limit exceeded, try again later", 429)
+
+    data = request.get_json(silent=True) or {}
+    task = str(data.get("task", "")).strip().lower()
+    if task not in ("yield", "disease"):
+        return _err("task must be 'yield' or 'disease'", 400)
+
+    predicted_value = str(data.get("predicted_value", "")).strip()
+    if not predicted_value or len(predicted_value) > 200:
+        return _err("predicted_value is required (max 200 chars)", 400)
+
+    corrected = data.get("corrected_value")
+    if corrected not in (None, ""):
+        corrected = str(corrected).strip()[:200]
+        if task == "yield":
+            try:
+                val = float(corrected)
+                if not math.isfinite(val) or val < 0:
+                    raise ValueError
+                corrected = str(round(val, 4))
+            except (TypeError, ValueError):
+                return _err("corrected_value for yield must be a finite number >= 0", 400)
+    else:
+        corrected = None
+
+    was_helpful = data.get("was_helpful")
+    if was_helpful is not None and not isinstance(was_helpful, bool):
+        return _err("was_helpful must be a boolean", 400)
+
+    if corrected is None and was_helpful is None:
+        return _err("provide was_helpful or corrected_value", 400)
+
+    raw_inputs = data.get("inputs")
+    safe_inputs = None
+    if isinstance(raw_inputs, dict):
+        # keep only non-PII scalar context fields (no filenames/paths/tokens)
+        allowed_keys = {"crop", "state", "season", "crop_year"}
+        safe_inputs = {k: raw_inputs[k] for k in allowed_keys if k in raw_inputs}
+
+    notes = str(data.get("notes", "")).strip()[:300] or None
+
+    row = ModelFeedback(
+        task=task,
+        predicted_value=predicted_value,
+        corrected_value=corrected,
+        was_helpful=was_helpful,
+        inputs=safe_inputs,
+        notes=notes,
+        status="pending",
+    )
+    db.session.add(row)
+    db.session.commit()
+    return jsonify({
+        "id": str(row.id),
+        "status": "pending",
+        "message": "Feedback queued for human review before any future retraining.",
+    }), 201
+
+
+@ml_bp.route("/feedback/summary", methods=["GET"])
+@jwt_required()
+def feedback_summary():
+    """Aggregate feedback queue counts (no individual rows or PII)."""
+    counts = {"pending": 0, "approved": 0, "rejected": 0}
+    rows = db.session.execute(
+        db.text("SELECT status, count(*) FROM model_feedback GROUP BY status")
+    ).fetchall()
+    for status, cnt in rows:
+        if status in counts:
+            counts[status] = int(cnt)
+    return jsonify({**counts, "total": sum(counts.values())}), 200

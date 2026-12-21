@@ -81,8 +81,8 @@ def evaluate_partition(partition: str, model_path: Path = None,
         y_true = df["class"].map(c2i).values
         y_pred = proba.argmax(axis=1)
     else:
-        model_type = "production_mnv3small_logreg"
-        head_path = model_path or ARTIFACTS / "disease_head.joblib"
+        model_type = "production_mnv3small_mlp_v2"
+        head_path = model_path or ARTIFACTS / "disease_head_mlp_v2.joblib"
         if not head_path.exists():
             raise FileNotFoundError(f"production disease head missing: {head_path}")
         if not BACKBONE_WEIGHTS.exists():

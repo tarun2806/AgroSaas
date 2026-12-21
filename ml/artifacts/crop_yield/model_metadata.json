@@ -1,5 +1,6 @@
 {
-  "model_name": "crop_yield_gradient_boosting",
+  "model_name": "crop_yield_extra_trees",
+  "version": "v2",
   "strategy": "with_lags_imputed",
   "with_lags": true,
   "input_features": [
@@ -22,33 +23,27 @@
     "final_fit": "train+val"
   },
   "val_metrics": {
-    "mae": 13.87018714764392,
-    "rmse": 245.5734932472388,
-    "r2": 0.9405109614710679,
-    "median_ae": 0.49239715308832444
+    "mae": 12.403325896263532,
+    "rmse": 235.0564972840893,
+    "r2": 0.9454972401540542,
+    "median_ae": 0.1697034886740742
   },
   "test_metrics": {
-    "mae": 8.723471922983297,
-    "rmse": 107.11200015767584,
-    "r2": 0.985016113968871,
-    "median_ae": 0.4374494007271682,
-    "mean_error": 1.0912234572325619,
-    "n": 3026
-  },
-  "fit_seconds": 28.2,
-  "seed": 42,
-  "env": {
-    "python": "3.9.6",
-    "platform": "macOS-26.7.3-x86_64-i386-64bit",
-    "machine": "x86_64",
-    "packages": {
-      "scikit-learn": "1.6.1",
-      "pandas": "2.3.3",
-      "numpy": "1.26.4",
-      "tensorflow": "2.16.2",
-      "pillow": "11.3.0",
-      "matplotlib": "3.9.4"
+    "mae": 8.752669042504237,
+    "rmse": 116.71316746741218,
+    "r2": 0.9822095098457394,
+    "median_ae": 0.16859349882259178,
+    "mean_error": 2.2047350936224754,
+    "n": 3026,
+    "excl_coconut": {
+      "n": 3001,
+      "mae": 0.9468396279892584,
+      "rmse": 7.9824158574020245,
+      "r2": 0.7126369772789216,
+      "median_ae": 0.16561995568754773
     }
   },
-  "artifact": "ml/artifacts/crop_yield/yield_with_lags_imputed_gradient_boosting.joblib"
+  "fit_seconds": 3.1,
+  "seed": 42,
+  "artifact": "ml/artifacts/crop_yield/yield_with_lags_imputed_extra_trees.joblib"
 }

@@ -123,7 +123,7 @@ def test_yield_predict_valid(client):
     assert r.status_code == 200
     d = r.get_json()
     assert isinstance(d["predicted_yield"], float)
-    assert d["model_version"] == "v1"
+    assert d["model_version"] == "v2"
     assert d["prediction_mode"] == "pre_season_forecast"
     assert "crop_yield" in d["model_name"]
 
@@ -232,7 +232,7 @@ def test_disease_real_inference(client):
     assert d["disease"] == "Late blight"
     assert d["status"] == "disease_detected"
     assert 0.0 <= d["confidence"] <= 1.0
-    assert d["model_version"] == "v1"
+    assert d["model_version"] == "v2"
 
 
 # ---------- model cards ----------
@@ -404,3 +404,32 @@ def test_disease_api_response_contract_unchanged(client, monkeypatch):
     assert len(d["top_k"]) == 5
     for forbidden in ("calibrated_confidence", "top2_margin", "uncertainty_level"):
         assert forbidden not in d
+
+
+# ---------- human-in-the-loop feedback ----------
+
+def test_feedback_requires_auth(client):
+    assert client.post("/api/ml/feedback", json={}).status_code == 401
+    assert client.get("/api/ml/feedback/summary").status_code == 401
+
+
+def test_feedback_submit_and_summary(client):
+    # Invalid task rejected
+    assert client.post("/api/ml/feedback", headers=_h(client),
+                       json={"task": "other", "predicted_value": "1.0", "was_helpful": True}).status_code == 400
+    # Valid yield correction queued as pending
+    r = client.post("/api/ml/feedback", headers=_h(client), json={
+        "task": "yield",
+        "predicted_value": "2.41",
+        "corrected_value": "2.85",
+        "was_helpful": False,
+        "inputs": {"crop": "Rice", "state": "Karnataka", "season": "Kharif", "crop_year": 2024, "secret_filename": "dropme"},
+    })
+    assert r.status_code == 201
+    body = r.get_json()
+    assert body["status"] == "pending"
+    # Summary reflects queued item
+    sr = client.get("/api/ml/feedback/summary", headers=_h(client))
+    assert sr.status_code == 200
+    sd = sr.get_json()
+    assert sd["pending"] >= 1 and sd["total"] >= 1

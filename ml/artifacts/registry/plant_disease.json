@@ -37,5 +37,31 @@
       }
     },
     "note": "end-to-end Keras fine-tune attempted; plateaued ~32% val on CPU; feature-head selected (see report 24)"
+  },
+  {
+    "model_name": "plant_disease_mnv3small_mlp",
+    "version": "v2",
+    "registered_at": "2026-12-21T14:46:26.443862+00:00",
+    "architecture": "MobileNetV3Small (ImageNet, offline .h5, frozen) + GAP(576) + StandardScaler + MLP(512, 256, alpha=1e-2)",
+    "dataset": "plant_disease_split.csv freeze 2026-12-16 (54,305 imgs, 38 classes, group-constrained)",
+    "class_mapping": "ml/artifacts/plant_disease/features/class_index.json",
+    "validation_metrics": {
+      "val_acc": 0.8570726311908565,
+      "val_macro_f1": 0.81904168004857,
+      "val_macro_rec": 0.8201985020617248,
+      "fit_s": 48.0
+    },
+    "test_metrics": {
+      "accuracy": 0.8717254950190628,
+      "macro_f1": 0.8306681013917785,
+      "weighted_f1": 0.8705644923530593,
+      "macro_precision": 0.8396922037506946,
+      "macro_recall": 0.8256388467785243,
+      "top3_accuracy": 0.9712212519985242,
+      "n": 8131
+    },
+    "artifact_path": "ml/artifacts/plant_disease/disease_head_mlp_v2.joblib + ml/artifacts/plant_disease/backbone/mobilenet_v3_small_imagenet.h5",
+    "preprocessing": "exif_transpose->RGB->decode_jpeg->resize160->[-1,1]->backbone(GAP)",
+    "seed": 42
   }
 ]

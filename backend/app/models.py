@@ -20,3 +20,24 @@ class User(db.Model):
     full_name = db.Column(db.String(100))
     role = db.Column(db.String(20), default='farmer')  # farmer | admin | demo
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ModelFeedback(db.Model):
+    """Human-in-the-loop feedback queue for future offline retraining.
+
+    Submissions are ALWAYS stored as status='pending'. Models never
+    auto-retrain on unverified user inputs — a maintainer reviews and
+    promotes verified records offline via ml/common/review_feedback.py.
+    No PII or raw uploaded images are stored here.
+    """
+    __tablename__ = 'model_feedback'
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    task = db.Column(db.String(20), nullable=False, index=True)  # yield | disease
+    predicted_value = db.Column(db.String(200), nullable=False)
+    corrected_value = db.Column(db.String(200))
+    was_helpful = db.Column(db.Boolean)
+    inputs = db.Column(db.JSON)
+    notes = db.Column(db.String(300))
+    status = db.Column(db.String(20), nullable=False, default='pending', index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+

@@ -491,6 +491,17 @@
               </div>
               <div id="yieldMeta" class="mt-3 flex flex-wrap gap-1.5"></div>
               <div id="yieldLimits" class="mt-4 space-y-2"></div>
+              <div class="mt-4 pt-3 border-t border-line space-y-2.5">
+                <p class="text-[11px] font-semibold text-ink">Help improve future versions <span class="font-normal text-ink-muted">(reviewed before retraining)</span></p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="sendFeedback('yield', true)"><i class="fa-solid fa-thumbs-up text-moss-600"></i> Looks right</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleFeedbackFix('yield')"><i class="fa-solid fa-pen text-amberx-700"></i> Submit actual yield</button>
+                </div>
+                <div id="yieldFeedbackFix" class="hidden flex flex-wrap gap-2 items-center">
+                  <input id="yieldCorrectVal" type="number" step="0.01" min="0" placeholder="Actual yield" class="flex-1 min-w-[120px] rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs" />
+                  <button type="button" class="btn btn-primary btn-sm" onclick="sendFeedback('yield', false)">Send</button>
+                </div>
+              </div>
             </div>
 
             <div id="yieldEmpty" class="card p-8 text-center">
@@ -594,6 +605,17 @@
                 <span>AI predictions are intended for informational purposes. Plant diseases can have similar visual symptoms. Confirm important decisions with a qualified agricultural expert.</span>
               </div>
               <div id="diseaseLimits" class="mt-3 space-y-2"></div>
+              <div class="mt-4 pt-3 border-t border-line space-y-2.5">
+                <p class="text-[11px] font-semibold text-ink">Help improve future versions <span class="font-normal text-ink-muted">(reviewed before retraining)</span></p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="sendFeedback('disease', true)"><i class="fa-solid fa-thumbs-up text-moss-600"></i> Looks right</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleFeedbackFix('disease')"><i class="fa-solid fa-pen text-amberx-700"></i> Suggest correct label</button>
+                </div>
+                <div id="diseaseFeedbackFix" class="hidden flex flex-wrap gap-2 items-center">
+                  <input id="diseaseCorrectVal" type="text" maxlength="200" placeholder="Actual condition (if known)" class="flex-1 min-w-[150px] rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs" />
+                  <button type="button" class="btn btn-primary btn-sm" onclick="sendFeedback('disease', false)">Send</button>
+                </div>
+              </div>
             </div>
 
             <div id="diseaseEmpty" class="card p-8 text-center">
@@ -743,7 +765,7 @@ async function loadOverviewModels() {
           <div class="grid grid-cols-3 gap-2.5 mt-4">
             <div class="card-soft p-2.5"><p class="metric-lbl">All Test R²</p><p class="font-mono text-base font-semibold text-ink">${fmtNum(ytm.r2, 3)}</p></div>
             <div class="card-soft p-2.5"><p class="metric-lbl">MAE</p><p class="font-mono text-base font-semibold text-ink">${fmtNum(ytm.mae, 2)}</p></div>
-            <div class="card-soft p-2.5"><p class="metric-lbl">Excl. Coconut</p><p class="font-mono text-base font-semibold text-amberx-700">R² 0.684</p></div>
+            <div class="card-soft p-2.5"><p class="metric-lbl">Excl. Coconut</p><p class="font-mono text-base font-semibold text-amberx-700">R² 0.713</p></div>
           </div>
         </div>
         <p class="text-[11px] text-ink-muted flex items-center justify-between">
@@ -800,6 +822,40 @@ function resetYieldForm() {
   ['#yLagYield', '#yLagRain', '#yLagFert', '#yLagPest'].forEach(id => { $(id).value = ''; });
 }
 
+let lastYieldPrediction = null;
+let lastDiseasePrediction = null;
+
+function toggleFeedbackFix(task) {
+  const box = $(task === 'yield' ? '#yieldFeedbackFix' : '#diseaseFeedbackFix');
+  box.classList.toggle('hidden');
+}
+
+async function sendFeedback(task, helpful) {
+  const last = task === 'yield' ? lastYieldPrediction : lastDiseasePrediction;
+  if (!last) return;
+  const correctedEl = $(task === 'yield' ? '#yieldCorrectVal' : '#diseaseCorrectVal');
+  const corrected = helpful ? null : (correctedEl.value.trim() || null);
+  try {
+    await api('/api/ml/feedback', {
+      method: 'POST',
+      json: {
+        task,
+        predicted_value: String(task === 'yield' ? last.predicted_yield : last.predicted_class),
+        was_helpful: helpful,
+        corrected_value: corrected,
+        inputs: task === 'yield' ? {
+          crop: last.crop, state: last.state, season: last.season, crop_year: last.crop_year
+        } : undefined,
+      },
+    });
+    toast('Feedback queued for human review — thank you!');
+    if (correctedEl) correctedEl.value = '';
+    $(task === 'yield' ? '#yieldFeedbackFix' : '#diseaseFeedbackFix').classList.add('hidden');
+  } catch (e) {
+    toast(errText(e), false);
+  }
+}
+
 $('#yieldForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const btn = $('#yieldBtn'); btn.disabled = true;
@@ -816,6 +872,7 @@ $('#yieldForm').addEventListener('submit', async (ev) => {
       fertilizer_lag1: num('#yLagFert'),
       pesticide_lag1: num('#yLagPest'),
     }});
+    lastYieldPrediction = res;
     $('#yieldEmpty').classList.add('hidden');
     $('#yieldResult').classList.remove('hidden');
     $('#yieldValue').textContent = fmtNum(res.predicted_yield, 3);
@@ -932,6 +989,7 @@ $('#diseaseBtn').addEventListener('click', () => {
       toast(res.error || `HTTP ${xhr.status}`, false);
       return;
     }
+    lastDiseasePrediction = res;
     setUploadProgress(100, 'Analysis complete', true);
     $('#diseaseEmpty').classList.add('hidden');
     $('#diseaseResult').classList.remove('hidden');
